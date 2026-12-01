@@ -33,3 +33,9 @@ Cidade inicial: Florianópolis (dados demonstrativos identificados).
 ## Fase 5 — Inteligência e expansão
 - [ ] Clima (Open-Meteo, sem chave)
 - [ ] Fontes externas de eventos, transporte, mapas pagos
+
+## Redesign visual (referências anexadas)
+- [ ] Esquema de cores idêntico às referências (tonalidade leve, paleta exata)
+- [ ] Tipografia e hierarquia de fontes das referências
+- [ ] Redesign completo dos componentes e telas inspirado nas referências
+- [ ] Corrigir erros de compilação / tipagem
