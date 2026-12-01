@@ -14,16 +14,255 @@ export type Database = {
   }
   public: {
     Tables: {
-      [_ in never]: never
+      activity_categories: {
+        Row: {
+          group_key: string
+          id: string
+          is_active: boolean
+          name: string
+          slug: string
+          sort_order: number
+        }
+        ComputedFields: never
+        Insert: {
+          group_key: string
+          id?: string
+          is_active?: boolean
+          name: string
+          slug: string
+          sort_order?: number
+        }
+        Update: {
+          group_key?: string
+          id?: string
+          is_active?: boolean
+          name?: string
+          slug?: string
+          sort_order?: number
+        }
+        Relationships: []
+      }
+      profiles: {
+        Row: {
+          avatar_url: string | null
+          birth_date: string | null
+          city: string | null
+          created_at: string
+          deleted_at: string | null
+          full_name: string | null
+          id: string
+          is_active: boolean
+          onboarding_completed: boolean
+          plan: string
+          state: string | null
+          terms_accepted_at: string | null
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          avatar_url?: string | null
+          birth_date?: string | null
+          city?: string | null
+          created_at?: string
+          deleted_at?: string | null
+          full_name?: string | null
+          id: string
+          is_active?: boolean
+          onboarding_completed?: boolean
+          plan?: string
+          state?: string | null
+          terms_accepted_at?: string | null
+          updated_at?: string
+        }
+        Update: {
+          avatar_url?: string | null
+          birth_date?: string | null
+          city?: string | null
+          created_at?: string
+          deleted_at?: string | null
+          full_name?: string | null
+          id?: string
+          is_active?: boolean
+          onboarding_completed?: boolean
+          plan?: string
+          state?: string | null
+          terms_accepted_at?: string | null
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      user_availability: {
+        Row: {
+          end_time: string
+          id: string
+          start_time: string
+          user_id: string
+          weekday: number
+        }
+        ComputedFields: never
+        Insert: {
+          end_time: string
+          id?: string
+          start_time: string
+          user_id: string
+          weekday: number
+        }
+        Update: {
+          end_time?: string
+          id?: string
+          start_time?: string
+          user_id?: string
+          weekday?: number
+        }
+        Relationships: []
+      }
+      user_interests: {
+        Row: {
+          category_id: string
+          created_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          category_id: string
+          created_at?: string
+          user_id: string
+        }
+        Update: {
+          category_id?: string
+          created_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "user_interests_category_id_fkey"
+            columns: ["category_id"]
+            isOneToOne: false
+            referencedRelation: "activity_categories"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      user_preferences: {
+        Row: {
+          budget_per_experience: string
+          company: string[]
+          created_at: string
+          crowd: string[]
+          max_distance_km: number
+          novelty: string
+          pace: string[]
+          planning: string[]
+          price_openness: string[]
+          sleep_time: string | null
+          updated_at: string
+          user_id: string
+          weekday_leisure: boolean
+          weekend_leisure: boolean
+        }
+        ComputedFields: never
+        Insert: {
+          budget_per_experience?: string
+          company?: string[]
+          created_at?: string
+          crowd?: string[]
+          max_distance_km?: number
+          novelty?: string
+          pace?: string[]
+          planning?: string[]
+          price_openness?: string[]
+          sleep_time?: string | null
+          updated_at?: string
+          user_id: string
+          weekday_leisure?: boolean
+          weekend_leisure?: boolean
+        }
+        Update: {
+          budget_per_experience?: string
+          company?: string[]
+          created_at?: string
+          crowd?: string[]
+          max_distance_km?: number
+          novelty?: string
+          pace?: string[]
+          planning?: string[]
+          price_openness?: string[]
+          sleep_time?: string | null
+          updated_at?: string
+          user_id?: string
+          weekday_leisure?: boolean
+          weekend_leisure?: boolean
+        }
+        Relationships: []
+      }
+      user_recurring_commitments: {
+        Row: {
+          end_time: string
+          id: string
+          is_active: boolean
+          kind: string
+          start_time: string
+          title: string
+          user_id: string
+          weekdays: number[]
+        }
+        ComputedFields: never
+        Insert: {
+          end_time: string
+          id?: string
+          is_active?: boolean
+          kind?: string
+          start_time: string
+          title: string
+          user_id: string
+          weekdays?: number[]
+        }
+        Update: {
+          end_time?: string
+          id?: string
+          is_active?: boolean
+          kind?: string
+          start_time?: string
+          title?: string
+          user_id?: string
+          weekdays?: number[]
+        }
+        Relationships: []
+      }
+      user_roles: {
+        Row: {
+          id: string
+          role: Database["public"]["Enums"]["app_role"]
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          id?: string
+          role: Database["public"]["Enums"]["app_role"]
+          user_id: string
+        }
+        Update: {
+          id?: string
+          role?: Database["public"]["Enums"]["app_role"]
+          user_id?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      has_role: {
+        Args: {
+          _role: Database["public"]["Enums"]["app_role"]
+          _user_id: string
+        }
+        Returns: boolean
+      }
     }
     Enums: {
-      [_ in never]: never
+      app_role: "admin" | "user"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -150,6 +389,8 @@ export type CompositeTypes<
 
 export const Constants = {
   public: {
-    Enums: {},
+    Enums: {
+      app_role: ["admin", "user"],
+    },
   },
 } as const
