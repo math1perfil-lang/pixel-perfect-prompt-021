@@ -155,15 +155,15 @@ function Landing() {
           <div className="absolute inset-0 -z-10 bg-ink/25" />
           <div className="absolute inset-0 -z-10 bg-scrim" />
 
-          <div className="relative w-full p-6 text-ink-foreground sm:p-12 lg:max-w-3xl">
+          <div className="relative w-full p-6 pb-10 text-ink-foreground sm:p-12 lg:max-w-3xl">
             <div className="animate-rise">
               <span className="inline-flex items-center gap-2 rounded-full bg-background/15 px-3 py-1 text-xs font-semibold backdrop-blur">
                 <MapPin className="size-3.5" /> Começando por Florianópolis
               </span>
-              <h1 className="mt-5 text-[2.6rem] font-extrabold leading-[1.02] sm:text-6xl lg:text-7xl">
+              <h1 className="mt-5 text-[2.4rem] font-extrabold leading-[1.04] sm:text-6xl lg:text-7xl">
                 Você organiza tudo. <span className="text-sun">Quem organiza o seu tempo livre?</span>
               </h1>
-              <p className="mt-5 max-w-xl text-lg text-ink-foreground/85">
+              <p className="mt-5 max-w-xl text-base text-ink-foreground/90 sm:text-lg">
                 A RULIS cruza quando você pode, o que você curte e o que está por perto para sugerir rolês que cabem na sua vida — sem
                 transformar lazer em obrigação.
               </p>
@@ -184,7 +184,8 @@ function Landing() {
           </div>
         </div>
 
-        <div className="mx-3 -mt-5 rounded-3xl bg-card p-4 shadow-float sm:hidden">
+        {/* Mobile: o cartão fica sobre a borda inferior da imagem (z-10 evita que o hero o esconda) */}
+        <div className="relative z-10 mx-4 -mt-6 rounded-3xl bg-card p-4 shadow-float sm:hidden">
           <p className="text-xs font-semibold uppercase tracking-wider text-primary">Seu próximo intervalo</p>
           <p className="mt-1 font-display text-xl font-bold">Quarta · 19h às 22h</p>
           <p className="text-sm text-muted-foreground">Você tem três horas. A gente tem algumas ideias.</p>
