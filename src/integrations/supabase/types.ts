@@ -14,6 +14,142 @@ export type Database = {
   }
   public: {
     Tables: {
+      activities: {
+        Row: {
+          accessible: boolean | null
+          address: string | null
+          best_periods: string[]
+          category_id: string | null
+          city: string
+          cover_image_url: string | null
+          created_at: string
+          created_by: string | null
+          crowd: string
+          description: string | null
+          duration_max_minutes: number
+          duration_min_minutes: number
+          energy: string
+          external_url: string | null
+          family_friendly: boolean
+          group_friendly: boolean
+          group_key: string
+          id: string
+          indoor: boolean
+          is_active: boolean
+          is_demo: boolean
+          is_sponsored: boolean
+          is_verified: boolean
+          last_verified_at: string | null
+          lat: number | null
+          lng: number | null
+          neighborhood: string | null
+          price_is_estimate: boolean
+          price_level: number | null
+          price_max: number | null
+          price_min: number | null
+          solo_friendly: boolean
+          source_id: string | null
+          state: string
+          title: string
+          updated_at: string
+          vibe_tags: string[]
+        }
+        ComputedFields: never
+        Insert: {
+          accessible?: boolean | null
+          address?: string | null
+          best_periods?: string[]
+          category_id?: string | null
+          city?: string
+          cover_image_url?: string | null
+          created_at?: string
+          created_by?: string | null
+          crowd?: string
+          description?: string | null
+          duration_max_minutes?: number
+          duration_min_minutes?: number
+          energy?: string
+          external_url?: string | null
+          family_friendly?: boolean
+          group_friendly?: boolean
+          group_key: string
+          id?: string
+          indoor?: boolean
+          is_active?: boolean
+          is_demo?: boolean
+          is_sponsored?: boolean
+          is_verified?: boolean
+          last_verified_at?: string | null
+          lat?: number | null
+          lng?: number | null
+          neighborhood?: string | null
+          price_is_estimate?: boolean
+          price_level?: number | null
+          price_max?: number | null
+          price_min?: number | null
+          solo_friendly?: boolean
+          source_id?: string | null
+          state?: string
+          title: string
+          updated_at?: string
+          vibe_tags?: string[]
+        }
+        Update: {
+          accessible?: boolean | null
+          address?: string | null
+          best_periods?: string[]
+          category_id?: string | null
+          city?: string
+          cover_image_url?: string | null
+          created_at?: string
+          created_by?: string | null
+          crowd?: string
+          description?: string | null
+          duration_max_minutes?: number
+          duration_min_minutes?: number
+          energy?: string
+          external_url?: string | null
+          family_friendly?: boolean
+          group_friendly?: boolean
+          group_key?: string
+          id?: string
+          indoor?: boolean
+          is_active?: boolean
+          is_demo?: boolean
+          is_sponsored?: boolean
+          is_verified?: boolean
+          last_verified_at?: string | null
+          lat?: number | null
+          lng?: number | null
+          neighborhood?: string | null
+          price_is_estimate?: boolean
+          price_level?: number | null
+          price_max?: number | null
+          price_min?: number | null
+          solo_friendly?: boolean
+          source_id?: string | null
+          state?: string
+          title?: string
+          updated_at?: string
+          vibe_tags?: string[]
+        }
+        Relationships: [
+          {
+            foreignKeyName: "activities_category_id_fkey"
+            columns: ["category_id"]
+            isOneToOne: false
+            referencedRelation: "activity_categories"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "activities_source_id_fkey"
+            columns: ["source_id"]
+            isOneToOne: false
+            referencedRelation: "data_sources"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       activity_categories: {
         Row: {
           group_key: string
@@ -41,6 +177,486 @@ export type Database = {
           sort_order?: number
         }
         Relationships: []
+      }
+      activity_images: {
+        Row: {
+          activity_id: string
+          caption: string | null
+          created_at: string
+          id: string
+          sort_order: number
+          url: string
+        }
+        ComputedFields: never
+        Insert: {
+          activity_id: string
+          caption?: string | null
+          created_at?: string
+          id?: string
+          sort_order?: number
+          url: string
+        }
+        Update: {
+          activity_id?: string
+          caption?: string | null
+          created_at?: string
+          id?: string
+          sort_order?: number
+          url?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "activity_images_activity_id_fkey"
+            columns: ["activity_id"]
+            isOneToOne: false
+            referencedRelation: "activities"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      activity_interactions: {
+        Row: {
+          activity_id: string
+          context: string | null
+          created_at: string
+          id: string
+          kind: Database["public"]["Enums"]["interaction_kind"]
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          activity_id: string
+          context?: string | null
+          created_at?: string
+          id?: string
+          kind: Database["public"]["Enums"]["interaction_kind"]
+          user_id?: string
+        }
+        Update: {
+          activity_id?: string
+          context?: string | null
+          created_at?: string
+          id?: string
+          kind?: Database["public"]["Enums"]["interaction_kind"]
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "activity_interactions_activity_id_fkey"
+            columns: ["activity_id"]
+            isOneToOne: false
+            referencedRelation: "activities"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "activity_interactions_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      activity_opening_hours: {
+        Row: {
+          activity_id: string
+          closes: string
+          created_at: string
+          id: string
+          is_verified: boolean
+          opens: string
+          weekday: number
+        }
+        ComputedFields: never
+        Insert: {
+          activity_id: string
+          closes: string
+          created_at?: string
+          id?: string
+          is_verified?: boolean
+          opens: string
+          weekday: number
+        }
+        Update: {
+          activity_id?: string
+          closes?: string
+          created_at?: string
+          id?: string
+          is_verified?: boolean
+          opens?: string
+          weekday?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "activity_opening_hours_activity_id_fkey"
+            columns: ["activity_id"]
+            isOneToOne: false
+            referencedRelation: "activities"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      completed_experiences: {
+        Row: {
+          activity_id: string | null
+          completed_at: string
+          created_at: string
+          group_key: string | null
+          highlight: string | null
+          id: string
+          is_favorite: boolean
+          notes: string | null
+          rating: number | null
+          spent: number | null
+          title: string
+          updated_at: string
+          user_id: string
+          would_recommend: boolean | null
+          would_repeat: boolean | null
+        }
+        ComputedFields: never
+        Insert: {
+          activity_id?: string | null
+          completed_at?: string
+          created_at?: string
+          group_key?: string | null
+          highlight?: string | null
+          id?: string
+          is_favorite?: boolean
+          notes?: string | null
+          rating?: number | null
+          spent?: number | null
+          title: string
+          updated_at?: string
+          user_id?: string
+          would_recommend?: boolean | null
+          would_repeat?: boolean | null
+        }
+        Update: {
+          activity_id?: string | null
+          completed_at?: string
+          created_at?: string
+          group_key?: string | null
+          highlight?: string | null
+          id?: string
+          is_favorite?: boolean
+          notes?: string | null
+          rating?: number | null
+          spent?: number | null
+          title?: string
+          updated_at?: string
+          user_id?: string
+          would_recommend?: boolean | null
+          would_repeat?: boolean | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "completed_experiences_activity_id_fkey"
+            columns: ["activity_id"]
+            isOneToOne: false
+            referencedRelation: "activities"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "completed_experiences_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      data_sources: {
+        Row: {
+          created_at: string
+          id: string
+          kind: string
+          last_updated_at: string
+          name: string
+          notes: string | null
+          url: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          kind?: string
+          last_updated_at?: string
+          name: string
+          notes?: string | null
+          url?: string | null
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          kind?: string
+          last_updated_at?: string
+          name?: string
+          notes?: string | null
+          url?: string | null
+        }
+        Relationships: []
+      }
+      events: {
+        Row: {
+          address: string | null
+          category_id: string | null
+          city: string
+          created_at: string
+          created_by: string | null
+          description: string | null
+          ends_at: string | null
+          external_url: string | null
+          group_key: string
+          id: string
+          image_url: string | null
+          is_active: boolean
+          is_demo: boolean
+          is_free: boolean
+          is_verified: boolean
+          lat: number | null
+          lng: number | null
+          price_max: number | null
+          price_min: number | null
+          publish_until: string | null
+          source_id: string | null
+          starts_at: string
+          title: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          address?: string | null
+          category_id?: string | null
+          city?: string
+          created_at?: string
+          created_by?: string | null
+          description?: string | null
+          ends_at?: string | null
+          external_url?: string | null
+          group_key?: string
+          id?: string
+          image_url?: string | null
+          is_active?: boolean
+          is_demo?: boolean
+          is_free?: boolean
+          is_verified?: boolean
+          lat?: number | null
+          lng?: number | null
+          price_max?: number | null
+          price_min?: number | null
+          publish_until?: string | null
+          source_id?: string | null
+          starts_at: string
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          address?: string | null
+          category_id?: string | null
+          city?: string
+          created_at?: string
+          created_by?: string | null
+          description?: string | null
+          ends_at?: string | null
+          external_url?: string | null
+          group_key?: string
+          id?: string
+          image_url?: string | null
+          is_active?: boolean
+          is_demo?: boolean
+          is_free?: boolean
+          is_verified?: boolean
+          lat?: number | null
+          lng?: number | null
+          price_max?: number | null
+          price_min?: number | null
+          publish_until?: string | null
+          source_id?: string | null
+          starts_at?: string
+          title?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "events_category_id_fkey"
+            columns: ["category_id"]
+            isOneToOne: false
+            referencedRelation: "activity_categories"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "events_source_id_fkey"
+            columns: ["source_id"]
+            isOneToOne: false
+            referencedRelation: "data_sources"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      itinerary_items: {
+        Row: {
+          activity_id: string | null
+          created_at: string
+          day_date: string
+          estimated_cost: number | null
+          id: string
+          itinerary_id: string
+          label: string
+          notes: string | null
+          sort_order: number
+          start_time: string | null
+          travel_minutes: number | null
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          activity_id?: string | null
+          created_at?: string
+          day_date: string
+          estimated_cost?: number | null
+          id?: string
+          itinerary_id: string
+          label: string
+          notes?: string | null
+          sort_order?: number
+          start_time?: string | null
+          travel_minutes?: number | null
+          user_id?: string
+        }
+        Update: {
+          activity_id?: string | null
+          created_at?: string
+          day_date?: string
+          estimated_cost?: number | null
+          id?: string
+          itinerary_id?: string
+          label?: string
+          notes?: string | null
+          sort_order?: number
+          start_time?: string | null
+          travel_minutes?: number | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "itinerary_items_activity_id_fkey"
+            columns: ["activity_id"]
+            isOneToOne: false
+            referencedRelation: "activities"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "itinerary_items_itinerary_id_fkey"
+            columns: ["itinerary_id"]
+            isOneToOne: false
+            referencedRelation: "personal_itineraries"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "itinerary_items_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      leisure_budgets: {
+        Row: {
+          amount: number
+          created_at: string
+          group_key: string
+          id: string
+          period: string
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          amount: number
+          created_at?: string
+          group_key?: string
+          id?: string
+          period: string
+          updated_at?: string
+          user_id?: string
+        }
+        Update: {
+          amount?: number
+          created_at?: string
+          group_key?: string
+          id?: string
+          period?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "leisure_budgets_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      personal_itineraries: {
+        Row: {
+          created_at: string
+          deleted_at: string | null
+          end_date: string
+          free_days: string[]
+          id: string
+          is_public: boolean
+          kind: string
+          notes: string | null
+          people_count: number
+          start_date: string
+          title: string
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          deleted_at?: string | null
+          end_date: string
+          free_days?: string[]
+          id?: string
+          is_public?: boolean
+          kind?: string
+          notes?: string | null
+          people_count?: number
+          start_date: string
+          title?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Update: {
+          created_at?: string
+          deleted_at?: string | null
+          end_date?: string
+          free_days?: string[]
+          id?: string
+          is_public?: boolean
+          kind?: string
+          notes?: string | null
+          people_count?: number
+          start_date?: string
+          title?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "personal_itineraries_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       profiles: {
         Row: {
@@ -91,6 +707,111 @@ export type Database = {
         }
         Relationships: []
       }
+      recommendation_logs: {
+        Row: {
+          accepted: boolean | null
+          activity_id: string | null
+          created_at: string
+          id: string
+          reasons: string[]
+          score: number | null
+          surface: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          accepted?: boolean | null
+          activity_id?: string | null
+          created_at?: string
+          id?: string
+          reasons?: string[]
+          score?: number | null
+          surface: string
+          user_id?: string
+        }
+        Update: {
+          accepted?: boolean | null
+          activity_id?: string | null
+          created_at?: string
+          id?: string
+          reasons?: string[]
+          score?: number | null
+          surface?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "recommendation_logs_activity_id_fkey"
+            columns: ["activity_id"]
+            isOneToOne: false
+            referencedRelation: "activities"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "recommendation_logs_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      recommendation_weights: {
+        Row: {
+          key: string
+          label: string
+          updated_at: string
+          weight: number
+        }
+        ComputedFields: never
+        Insert: {
+          key: string
+          label: string
+          updated_at?: string
+          weight: number
+        }
+        Update: {
+          key?: string
+          label?: string
+          updated_at?: string
+          weight?: number
+        }
+        Relationships: []
+      }
+      saved_activities: {
+        Row: {
+          activity_id: string
+          created_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          activity_id: string
+          created_at?: string
+          user_id?: string
+        }
+        Update: {
+          activity_id?: string
+          created_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "saved_activities_activity_id_fkey"
+            columns: ["activity_id"]
+            isOneToOne: false
+            referencedRelation: "activities"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "saved_activities_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       user_availability: {
         Row: {
           end_time: string
@@ -115,6 +836,70 @@ export type Database = {
           weekday?: number
         }
         Relationships: []
+      }
+      user_calendar_events: {
+        Row: {
+          activity_id: string | null
+          created_at: string
+          deleted_at: string | null
+          ends_at: string
+          estimated_cost: number | null
+          id: string
+          kind: Database["public"]["Enums"]["calendar_kind"]
+          notes: string | null
+          recurrence: string
+          starts_at: string
+          title: string
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          activity_id?: string | null
+          created_at?: string
+          deleted_at?: string | null
+          ends_at: string
+          estimated_cost?: number | null
+          id?: string
+          kind?: Database["public"]["Enums"]["calendar_kind"]
+          notes?: string | null
+          recurrence?: string
+          starts_at: string
+          title: string
+          updated_at?: string
+          user_id?: string
+        }
+        Update: {
+          activity_id?: string | null
+          created_at?: string
+          deleted_at?: string | null
+          ends_at?: string
+          estimated_cost?: number | null
+          id?: string
+          kind?: Database["public"]["Enums"]["calendar_kind"]
+          notes?: string | null
+          recurrence?: string
+          starts_at?: string
+          title?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "user_calendar_events_activity_id_fkey"
+            columns: ["activity_id"]
+            isOneToOne: false
+            referencedRelation: "activities"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "user_calendar_events_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       user_interests: {
         Row: {
@@ -253,6 +1038,24 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      admin_list_users: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          city: string
+          created_at: string
+          full_name: string
+          id: string
+          is_active: boolean
+          is_admin: boolean
+          onboarding_completed: boolean
+          state: string
+        }[]
+      }
+      admin_metrics: { Args: Record<PropertyKey, never>; Returns: Json }
+      admin_set_user_active: {
+        Args: { _active: boolean; _user_id: string }
+        Returns: undefined
+      }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]
@@ -263,6 +1066,21 @@ export type Database = {
     }
     Enums: {
       app_role: "admin" | "user"
+      calendar_kind:
+        | "work"
+        | "study"
+        | "commitment"
+        | "exercise"
+        | "leisure"
+        | "rest"
+      interaction_kind:
+        | "viewed"
+        | "saved"
+        | "scheduled"
+        | "completed"
+        | "ignored"
+        | "disliked"
+        | "shared"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -391,6 +1209,23 @@ export const Constants = {
   public: {
     Enums: {
       app_role: ["admin", "user"],
+      calendar_kind: [
+        "work",
+        "study",
+        "commitment",
+        "exercise",
+        "leisure",
+        "rest",
+      ],
+      interaction_kind: [
+        "viewed",
+        "saved",
+        "scheduled",
+        "completed",
+        "ignored",
+        "disliked",
+        "shared",
+      ],
     },
   },
 } as const
