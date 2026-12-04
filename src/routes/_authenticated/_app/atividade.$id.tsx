@@ -207,7 +207,7 @@ function ActivityDetail() {
   );
 }
 
-function Info({ icon, label, value, hint }: { icon?: React.ReactNode; label: string; value: string; hint?: string }) {
+function Info({ icon, label, value, hint }: { icon?: React.ReactNode; label: string; value: string; hint?: string | undefined }) {
   return (
     <div className="rounded-2xl bg-card p-4 shadow-card">
       <p className="flex items-center gap-1.5 text-xs text-muted-foreground">{icon} {label}</p>

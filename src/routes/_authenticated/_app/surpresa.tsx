@@ -119,7 +119,7 @@ function Surpresa() {
             <div className="mt-2 flex justify-center">
               <AddToAgendaButton
                 activity={result.activity}
-                defaultStart={window?.start}
+                {...(window?.start ? { defaultStart: window.start } : {})}
                 variant="hero"
                 size="lg"
                 label="Topei! Pôr na agenda"

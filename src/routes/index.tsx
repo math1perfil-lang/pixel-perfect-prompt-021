@@ -74,9 +74,11 @@ function Landing() {
           </p>
           <div className="mt-8 flex flex-wrap gap-3">
             <Button asChild variant="hero" size="lg">
-              <Link to={signedIn ? "/inicio" : "/auth"} search={signedIn ? undefined : { mode: "criar" }}>
-                {signedIn ? "Ver meus rolês" : "Descobrir meu jeito de aproveitar"} <ArrowRight />
-              </Link>
+              {signedIn ? (
+                <Link to="/inicio">Ver meus rolês <ArrowRight /></Link>
+              ) : (
+                <Link to="/auth" search={{ mode: "criar" }}>Descobrir meu jeito de aproveitar <ArrowRight /></Link>
+              )}
             </Button>
           </div>
         </div>

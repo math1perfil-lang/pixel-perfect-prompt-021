@@ -88,7 +88,7 @@ function AuthPage() {
         goIn();
       } else if (mode === "criar") {
         const parsed = signupSchema.safeParse(form);
-        if (!parsed.success) throw new Error(parsed.error.issues[0].message);
+        if (!parsed.success) throw new Error(parsed.error.issues[0]?.message ?? "Dados inválidos");
         const { data, error } = await supabase.auth.signUp({
           email: parsed.data.email,
           password: parsed.data.password,
@@ -108,7 +108,7 @@ function AuthPage() {
         else setSent(parsed.data.email);
       } else {
         const email = z.string().email("E-mail inválido").safeParse(form.email.trim());
-        if (!email.success) throw new Error(email.error.issues[0].message);
+        if (!email.success) throw new Error(email.error.issues[0]?.message ?? "E-mail inválido");
         const { error } = await supabase.auth.resetPasswordForEmail(email.data, {
           redirectTo: `${window.location.origin}/reset-password`,
         });

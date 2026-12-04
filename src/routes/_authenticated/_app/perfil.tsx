@@ -54,7 +54,7 @@ function Perfil() {
 
   useEffect(() => {
     if (profile.data) {
-      setForm({ full_name: profile.data.full_name, city: profile.data.city ?? "", state: profile.data.state ?? "", birth_date: profile.data.birth_date ?? "" });
+      setForm({ full_name: profile.data.full_name ?? "", city: profile.data.city ?? "", state: profile.data.state ?? "", birth_date: profile.data.birth_date ?? "" });
       avatarUrl(profile.data.avatar_url).then(setPhoto);
     }
   }, [profile.data]);
@@ -90,7 +90,7 @@ function Perfil() {
       const out: Record<string, unknown> = { exported_at: new Date().toISOString(), email: me.data?.email };
       for (const t of tables) {
         const col = t === "profiles" ? "id" : "user_id";
-        const { data } = await supabase.from(t).select("*").eq(col, uid);
+        const { data } = await (supabase.from(t) as ReturnType<typeof supabase.from>).select("*").eq(col as never, uid);
         out[t] = data;
       }
       const blob = new Blob([JSON.stringify(out, null, 2)], { type: "application/json" });
@@ -175,7 +175,7 @@ function Perfil() {
                     <p className="text-sm font-semibold">{l}</p>
                     <p className="text-xs text-muted-foreground">{d}</p>
                   </div>
-                  <Switch checked={!!p[k]} disabled={busy === k} onCheckedChange={(v) => setPrivacy(k, v)} aria-label={l} />
+                  <Switch checked={Boolean((p as Record<string, unknown>)[k])} disabled={busy === k} onCheckedChange={(v) => setPrivacy(k, v)} aria-label={l} />
                 </div>
               ))}
             </div>

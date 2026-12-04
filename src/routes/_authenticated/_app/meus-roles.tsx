@@ -89,8 +89,8 @@ function MeusRoles() {
             <div className="relative mt-4 grid grid-cols-2 gap-4 sm:grid-cols-4">
               <Stat n={stats.thisMonth.length} l="experiências realizadas" />
               <Stat n={stats.newPlacesThisMonth} l="lugares novos" />
-              <Stat n={stats.monthGroups.natureza ?? 0} l="passeios ao ar livre" />
-              <Stat n={stats.monthGroups.gastronomia ?? 0} l="experiências gastronômicas" />
+              <Stat n={stats.monthGroups["natureza"] ?? 0} l="passeios ao ar livre" />
+              <Stat n={stats.monthGroups["gastronomia"] ?? 0} l="experiências gastronômicas" />
             </div>
           </div>
 

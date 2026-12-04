@@ -158,7 +158,7 @@ function ItineraryEditor({ itineraryId, onClose }: { itineraryId: string; onClos
   const addItem = (day: string) => {
     const act = acts.data?.find((a) => a.id === form.activity_id);
     const label = form.label.trim() || act?.title;
-    if (!label) return toast.error("Escolha uma atividade ou escreva algo");
+    if (!label) { toast.error("Escolha uma atividade ou escreva algo"); return; }
     const dist = act?.lat != null && act.lng != null ? haversineKm(origin, { lat: act.lat, lng: act.lng }) : null;
     const dayItems = items.filter((i) => i.day_date === day);
     run.mutate(async () => {
@@ -170,7 +170,7 @@ function ItineraryEditor({ itineraryId, onClose }: { itineraryId: string; onClos
         start_time: form.time || null,
         label: label.slice(0, 120),
         activity_id: act?.id ?? null,
-        estimated_cost: form.cost ? Number(form.cost.replace(",", ".")) : act?.price_level != null ? PRICE_LEVEL_MIDPOINT[act.price_level] : null,
+        estimated_cost: form.cost ? Number(form.cost.replace(",", ".")) : act?.price_level != null ? (PRICE_LEVEL_MIDPOINT[act.price_level] ?? null) : null,
         travel_minutes: dist != null ? estimateTravelMinutes(dist) : null,
         sort_order: (dayItems.at(-1)?.sort_order ?? 0) + 1,
       });
