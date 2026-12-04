@@ -124,7 +124,7 @@ function Places() {
         cover_image_url: p.cover_image_url.trim() || null, external_url: p.external_url.trim() || null,
         is_verified: p.is_verified, is_active: p.is_active, last_verified_at: p.is_verified ? new Date().toISOString() : null,
       };
-      const res = p.id ? await supabase.from("activities").update(row).eq("id", p.id) : await supabase.from("activities").insert({ ...row, is_demo: false, created_by: u.user?.id });
+      const res = p.id ? await supabase.from("activities").update(row).eq("id", p.id) : await supabase.from("activities").insert({ ...row, is_demo: false, created_by: u.user?.id ?? null });
       if (res.error) throw res.error;
     },
     onSuccess: () => { qc.invalidateQueries({ queryKey: ["admin-activities"] }); qc.invalidateQueries({ queryKey: qk.activities }); toast.success("Salvo"); setEditing(null); },
@@ -226,7 +226,7 @@ function Events() {
       const { error } = await supabase.from("events").insert({
         title: f.title.trim(), description: f.description.trim() || null, category_id: cat?.id ?? null, group_key: cat?.group_key ?? "entretenimento",
         starts_at: new Date(f.starts_at).toISOString(), ends_at: f.ends_at ? new Date(f.ends_at).toISOString() : null, address: f.address.trim() || null,
-        external_url: f.external_url.trim() || null, publish_until: f.publish_until ? new Date(f.publish_until).toISOString() : null, is_free: f.is_free, created_by: u.user?.id,
+        external_url: f.external_url.trim() || null, publish_until: f.publish_until ? new Date(f.publish_until).toISOString() : null, is_free: f.is_free, created_by: u.user?.id ?? null,
       });
       if (error) throw error;
     },
@@ -318,7 +318,7 @@ function Weights() {
         onClick={async () => {
           for (const [key, v] of Object.entries(vals)) {
             const { error } = await supabase.from("recommendation_weights").update({ weight: Math.max(0, Number(v) || 0) }).eq("key", key);
-            if (error) return toast.error(error.message);
+            if (error) { toast.error(error.message); return; }
           }
           qc.invalidateQueries({ queryKey: ["admin-weights"] });
           qc.invalidateQueries({ queryKey: qk.weights });

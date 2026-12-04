@@ -219,7 +219,7 @@ export function outsideTheBox(ranked: Scored[], ctx: RecoContext): Scored | null
     ranked.find(
       (s) =>
         !ctx.interestGroups.has(s.activity.group_key) &&
-        !(ctx.history.completedGroups[s.activity.group_key] > 0),
+        !((ctx.history.completedGroups[s.activity.group_key] ?? 0) > 0),
     ) ?? null
   );
 }

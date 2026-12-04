@@ -89,10 +89,10 @@ export function AddToAgendaButton({
       {open && (
         <AddToAgendaDialog
           activity={activity}
-          defaultStart={defaultStart}
+          {...(defaultStart ? { defaultStart } : {})}
           open={open}
           onOpenChange={setOpen}
-          onAdded={onAdded}
+          {...(onAdded ? { onAdded } : {})}
         />
       )}
     </>
@@ -124,7 +124,7 @@ function AddToAgendaDialog({
       if (!u.user) throw new Error("Sessão expirada");
       const [y, mo, d] = date.split("-").map(Number);
       const [h, mi] = time.split(":").map(Number);
-      const s = new Date(y, mo - 1, d, h, mi);
+      const s = new Date(y ?? 2026, (mo ?? 1) - 1, d ?? 1, h ?? 19, mi ?? 0);
       const e = new Date(s.getTime() + duration * 60000);
       const { error } = await supabase.from("user_calendar_events").insert({
         user_id: u.user.id,
@@ -133,7 +133,7 @@ function AddToAgendaDialog({
         starts_at: s.toISOString(),
         ends_at: e.toISOString(),
         activity_id: activity.id,
-        estimated_cost: activity.price_level != null ? PRICE_LEVEL_MIDPOINT[activity.price_level] : null,
+        estimated_cost: activity.price_level != null ? (PRICE_LEVEL_MIDPOINT[activity.price_level] ?? null) : null,
       });
       if (error) throw error;
       void track(activity.id, "scheduled");

@@ -19,9 +19,14 @@ async function uid() {
   return data.user.id;
 }
 
-function must<T>(res: { data: T | null; error: { message: string } | null }): T {
+function must<T>(res: { data: T | null; error: { message: string } | null }): NonNullable<T> {
   if (res.error) throw new Error(res.error.message);
-  return res.data as T;
+  return res.data as NonNullable<T>;
+}
+
+function maybe<T>(res: { data: T; error: { message: string } | null }): T {
+  if (res.error) throw new Error(res.error.message);
+  return res.data;
 }
 
 export const qk = {
@@ -58,7 +63,7 @@ export const profileQuery = queryOptions({
   queryKey: qk.profile,
   queryFn: async () => {
     const id = await uid();
-    return must(await supabase.from("profiles").select("*").eq("id", id).maybeSingle());
+    return maybe(await supabase.from("profiles").select("*").eq("id", id).maybeSingle());
   },
 });
 
@@ -66,7 +71,7 @@ export const prefsQuery = queryOptions({
   queryKey: qk.prefs,
   queryFn: async () => {
     const id = await uid();
-    return must(await supabase.from("user_preferences").select("*").eq("user_id", id).maybeSingle());
+    return maybe(await supabase.from("user_preferences").select("*").eq("user_id", id).maybeSingle());
   },
 });
 
@@ -106,7 +111,7 @@ export const activityQuery = (id: string) =>
   queryOptions({
     queryKey: qk.activity(id),
     queryFn: async () =>
-      must(
+      maybe(
         await supabase
           .from("activities")
           .select("*, activity_categories(name, slug), data_sources(name, kind, notes, last_updated_at), activity_opening_hours(*), activity_images(*)")
@@ -237,5 +242,5 @@ export const isAdminQuery = queryOptions({
 export async function track(activityId: string, kind: "viewed" | "saved" | "scheduled" | "completed" | "ignored" | "disliked" | "shared", context?: string) {
   const { data } = await supabase.auth.getUser();
   if (!data.user) return;
-  await supabase.from("activity_interactions").insert({ activity_id: activityId, kind, context, user_id: data.user.id });
+  await supabase.from("activity_interactions").insert({ activity_id: activityId, kind, context: context ?? null, user_id: data.user.id });
 }
