@@ -75,7 +75,7 @@ function Home() {
       </div>
       <h1 className="text-[2.1rem] font-extrabold leading-tight md:text-5xl animate-rise">
         {greeting(now)}, {first}.
-        <span className="block text-muted-foreground">Seu próximo rolê pode estar mais perto do que você imagina.</span>
+        <span className="block text-muted-foreground">Bora Rulizar?</span>
       </h1>
       <div className="mt-3">
         <OriginControl />
