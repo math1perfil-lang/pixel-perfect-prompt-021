@@ -1,80 +1,226 @@
-import { useEffect, useRef } from "react";
-import L from "leaflet";
+/// <reference types="google.maps" />
+import { useCallback, useEffect, useRef, useState } from "react";
 import type { LatLng } from "@/lib/geo";
+import { haversineKm } from "@/lib/geo";
+import { clampNearbyRadiusKm, type GooglePlace, type MapSearchArea } from "@/lib/google-places";
 
-export type MapItem = { id: string; title: string; lat: number; lng: number; group_key: string; subtitle?: string };
+let mapsLoader: Promise<typeof google.maps> | null = null;
 
-/** Browser-only. Import lazily (React.lazy) behind <ClientOnly>. Tiles: OpenStreetMap, no key. */
+function loadGoogleMaps(): Promise<typeof google.maps> {
+  if (window.google?.maps?.Map) return Promise.resolve(window.google.maps);
+  if (mapsLoader) return mapsLoader;
+
+  mapsLoader = new Promise((resolve, reject) => {
+    const key = import.meta.env["VITE_LOVABLE_CONNECTOR_GOOGLE_MAPS_BROWSER_KEY"];
+    const channel = import.meta.env["VITE_LOVABLE_CONNECTOR_GOOGLE_MAPS_TRACKING_ID"];
+    if (!key) {
+      mapsLoader = null;
+      reject(new Error("A chave pública do Google Maps não está configurada."));
+      return;
+    }
+
+    const callbackWindow = window as Window & { __rulisGoogleMapsReady?: () => void };
+    const script = document.createElement("script");
+    callbackWindow.__rulisGoogleMapsReady = () => {
+      delete callbackWindow.__rulisGoogleMapsReady;
+      if (window.google?.maps) resolve(window.google.maps);
+      else {
+        mapsLoader = null;
+        reject(new Error("O Google Maps não foi inicializado."));
+      }
+    };
+    const params = new URLSearchParams({
+      key,
+      loading: "async",
+      callback: "__rulisGoogleMapsReady",
+      language: "pt-BR",
+      region: "BR",
+    });
+    if (channel) params.set("channel", channel);
+    script.src = `https://maps.googleapis.com/maps/api/js?${params.toString()}`;
+    script.async = true;
+    script.onerror = () => {
+      delete callbackWindow.__rulisGoogleMapsReady;
+      script.remove();
+      mapsLoader = null;
+      reject(new Error("Não foi possível carregar o Google Maps."));
+    };
+    document.head.appendChild(script);
+  });
+  return mapsLoader;
+}
+
+/** Browser-only Google Maps renderer. Imported lazily behind <ClientOnly>. */
 export default function ActivityMap({
   items,
   origin,
-  radiusKm,
+  maxRadiusKm,
   onSelect,
+  onAreaChange,
   selectedId,
 }: {
-  items: MapItem[];
+  items: GooglePlace[];
   origin: LatLng;
-  radiusKm?: number;
+  maxRadiusKm: number;
   onSelect?: (id: string) => void;
+  onAreaChange: (area: MapSearchArea) => void;
   selectedId?: string | null;
 }) {
   const el = useRef<HTMLDivElement>(null);
-  const map = useRef<L.Map | null>(null);
-  const layer = useRef<L.LayerGroup | null>(null);
+  const mapRef = useRef<google.maps.Map | null>(null);
+  const markersRef = useRef<Map<string, google.maps.Marker>>(new Map());
+  const originMarkerRef = useRef<google.maps.Marker | null>(null);
+  const circleRef = useRef<google.maps.Circle | null>(null);
+  const onSelectRef = useRef(onSelect);
+  const onAreaChangeRef = useRef(onAreaChange);
+  const maxRadiusRef = useRef(maxRadiusKm);
+  const [ready, setReady] = useState(false);
+  const [loadError, setLoadError] = useState<string | null>(null);
 
   useEffect(() => {
-    if (!el.current || map.current) return;
-    map.current = L.map(el.current, { zoomControl: false, attributionControl: true }).setView([origin.lat, origin.lng], 12);
-    L.control.zoom({ position: "bottomright" }).addTo(map.current);
-    L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
-      maxZoom: 19,
-      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
-    }).addTo(map.current);
-    layer.current = L.layerGroup().addTo(map.current);
-    return () => {
-      map.current?.remove();
-      map.current = null;
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    onSelectRef.current = onSelect;
+    onAreaChangeRef.current = onAreaChange;
+    maxRadiusRef.current = maxRadiusKm;
+  }, [onSelect, onAreaChange, maxRadiusKm]);
+
+  const emitArea = useCallback(() => {
+    const map = mapRef.current;
+    const center = map?.getCenter();
+    if (!map || !center) return;
+    const areaCenter = { lat: center.lat(), lng: center.lng() };
+    const bounds = map.getBounds();
+    const northEast = bounds?.getNorthEast();
+    const viewportRadiusKm = northEast
+      ? clampNearbyRadiusKm(haversineKm(areaCenter, { lat: northEast.lat(), lng: northEast.lng() }))
+      : maxRadiusRef.current;
+    const searchRadius = Math.min(maxRadiusRef.current, viewportRadiusKm);
+
+    if (!circleRef.current) {
+      const styles = getComputedStyle(document.documentElement);
+      circleRef.current = new google.maps.Circle({
+        map,
+        strokeColor: styles.getPropertyValue("--primary").trim(),
+        strokeOpacity: 0.7,
+        strokeWeight: 1.5,
+        fillColor: styles.getPropertyValue("--primary").trim(),
+        fillOpacity: 0.05,
+      });
+    }
+    circleRef.current.setCenter(areaCenter);
+    circleRef.current.setRadius(searchRadius * 1000);
+    onAreaChangeRef.current({ center: areaCenter, viewportRadiusKm });
   }, []);
 
   useEffect(() => {
-    const m = map.current;
-    const g = layer.current;
-    if (!m || !g) return;
-    g.clearLayers();
-    L.marker([origin.lat, origin.lng], {
-      icon: L.divIcon({ className: "", html: '<div class="rulis-me"></div>', iconSize: [16, 16], iconAnchor: [8, 8] }),
-      title: "Ponto de partida",
-    }).addTo(g);
-    if (radiusKm) {
-      L.circle([origin.lat, origin.lng], {
-        radius: radiusKm * 1000,
-        color: "var(--primary)",
-        weight: 1.5,
-        fillOpacity: 0.05,
-        dashArray: "6 6",
-      }).addTo(g);
-    }
-    for (const it of items) {
-      const mk = L.marker([it.lat, it.lng], {
-        icon: L.divIcon({
-          className: "",
-          html: `<div class="rulis-pin" data-group="${it.group_key}" style="${it.id === selectedId ? "transform:rotate(-45deg) scale(1.25)" : ""}"><span></span></div>`,
-          iconSize: [30, 30],
-          iconAnchor: [15, 30],
-        }),
-        title: it.title,
-        keyboard: true,
+    if (!el.current || mapRef.current) return;
+    let cancelled = false;
+    let idleListener: google.maps.MapsEventListener | null = null;
+    let areaTimer: number | undefined;
+
+    void loadGoogleMaps()
+      .then(() => {
+        if (cancelled || !el.current) return;
+        const map = new google.maps.Map(el.current, {
+          center: origin,
+          zoom: 12,
+          clickableIcons: false,
+          mapTypeControl: false,
+          streetViewControl: false,
+          fullscreenControl: false,
+          zoomControl: true,
+          zoomControlOptions: { position: google.maps.ControlPosition.RIGHT_BOTTOM },
+          gestureHandling: "cooperative",
+          internalUsageAttributionIds: ["gmp_git_agentskills_v1"],
+          styles: [{ featureType: "poi", stylers: [{ visibility: "off" }] }],
+        });
+        mapRef.current = map;
+        idleListener = map.addListener("idle", () => {
+          if (areaTimer !== undefined) window.clearTimeout(areaTimer);
+          areaTimer = window.setTimeout(emitArea, 600);
+        });
+        setReady(true);
+        emitArea();
+      })
+      .catch((error: unknown) => {
+        if (!cancelled) setLoadError(error instanceof Error ? error.message : String(error));
       });
-      mk.on("click", () => onSelect?.(it.id));
-      mk.addTo(g);
-    }
-  }, [items, origin, radiusKm, selectedId, onSelect]);
+
+    return () => {
+      cancelled = true;
+      if (areaTimer !== undefined) window.clearTimeout(areaTimer);
+      idleListener?.remove();
+      markersRef.current.forEach((marker) => marker.setMap(null));
+      markersRef.current.clear();
+      originMarkerRef.current?.setMap(null);
+      circleRef.current?.setMap(null);
+      circleRef.current = null;
+      mapRef.current = null;
+    };
+    // The map is initialized once; later origin changes are handled below.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [emitArea]);
 
   useEffect(() => {
-    map.current?.setView([origin.lat, origin.lng], map.current.getZoom());
-  }, [origin]);
+    const map = mapRef.current;
+    if (!ready || !map) return;
+    originMarkerRef.current?.setMap(null);
+    const styles = getComputedStyle(document.documentElement);
+    originMarkerRef.current = new google.maps.Marker({
+      map,
+      position: origin,
+      title: "Ponto de partida",
+      icon: {
+        path: google.maps.SymbolPath.CIRCLE,
+        fillColor: styles.getPropertyValue("--ink").trim(),
+        fillOpacity: 1,
+        strokeColor: styles.getPropertyValue("--card").trim(),
+        strokeWeight: 3,
+        scale: 7,
+      },
+    });
+    map.panTo(origin);
+  }, [origin.lat, origin.lng, ready]);
 
-  return <div ref={el} className="size-full" role="application" aria-label="Mapa de atividades" />;
+  useEffect(() => {
+    if (ready) emitArea();
+  }, [maxRadiusKm, ready, emitArea]);
+
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!ready || !map) return;
+    markersRef.current.forEach((marker) => marker.setMap(null));
+    markersRef.current.clear();
+    const styles = getComputedStyle(document.documentElement);
+    const strokeColor = styles.getPropertyValue("--card").trim();
+
+    for (const item of items) {
+      const color = styles.getPropertyValue(`--cat-${item.group_key}`).trim() || styles.getPropertyValue("--primary").trim();
+      const marker = new google.maps.Marker({
+        map,
+        position: { lat: item.lat, lng: item.lng },
+        title: item.name,
+        icon: {
+          path: google.maps.SymbolPath.CIRCLE,
+          fillColor: color,
+          fillOpacity: 1,
+          strokeColor,
+          strokeWeight: item.id === selectedId ? 4 : 3,
+          scale: item.id === selectedId ? 11 : 8,
+        },
+      });
+      marker.addListener("click", () => onSelectRef.current?.(item.id));
+      markersRef.current.set(item.id, marker);
+    }
+  }, [items, selectedId, ready]);
+
+  return (
+    <div className="relative size-full">
+      <div ref={el} className="size-full" role="application" aria-label="Mapa de lugares reais do Google" />
+      {loadError && (
+        <div className="absolute inset-x-4 top-4 z-10 rounded-2xl bg-card p-4 text-center text-sm shadow-float" role="alert">
+          {loadError}
+        </div>
+      )}
+    </div>
+  );
 }
