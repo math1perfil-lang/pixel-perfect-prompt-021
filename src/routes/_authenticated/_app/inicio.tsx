@@ -83,8 +83,7 @@ function Home() {
 
       {/* Next free time */}
       <div className="mt-6 grid gap-4 md:grid-cols-[1.3fr_1fr]">
-        <div className="relative overflow-hidden rounded-[2rem] bg-ink p-6 text-ink-foreground shadow-float animate-rise">
-          <div className="absolute -right-16 -top-16 size-56 rounded-full bg-sunset opacity-60 blur-2xl" />
+        <div className="relative overflow-hidden rounded-[2rem] bg-ink bg-interval p-6 text-ink-foreground shadow-float animate-rise">
           <p className="relative flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.16em] text-sun">
             <CalendarClock className="size-4" /> Seu próximo intervalo disponível
           </p>
