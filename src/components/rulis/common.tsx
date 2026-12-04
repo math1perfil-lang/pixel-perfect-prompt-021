@@ -20,8 +20,8 @@ export function PageHeader({ eyebrow, title, subtitle, action }: { eyebrow?: str
   return (
     <header className="mb-6 flex flex-wrap items-end justify-between gap-4 animate-rise">
       <div>
-        {eyebrow && <p className="mb-1 text-xs font-semibold uppercase tracking-[0.16em] text-primary">{eyebrow}</p>}
-        <h1 className="text-3xl font-extrabold leading-tight md:text-4xl">{title}</h1>
+        {eyebrow && <p className="mb-1 text-xs font-medium uppercase tracking-[0.16em] text-primary">{eyebrow}</p>}
+        <h1 className="text-3xl font-light leading-tight md:text-4xl">{title}</h1>
         {subtitle && <p className="mt-2 max-w-xl text-muted-foreground">{subtitle}</p>}
       </div>
       {action}
@@ -97,7 +97,7 @@ export function Section({ title, subtitle, action, children }: { title: string; 
     <section className="mb-10 animate-rise">
       <div className="mb-3 flex items-end justify-between gap-3">
         <div>
-          <h2 className="text-xl font-extrabold md:text-2xl">{title}</h2>
+          <h2 className="text-xl font-light md:text-2xl">{title}</h2>
           {subtitle && <p className="text-sm text-muted-foreground">{subtitle}</p>}
         </div>
         {action}

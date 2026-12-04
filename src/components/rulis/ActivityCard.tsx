@@ -19,7 +19,7 @@ export function ActivityCard({
   reasons?: string[];
   distanceKm?: number | null;
   travelMinutes?: number | null;
-  defaultStart?: Date;
+  defaultStart?: Date | undefined;
   variant?: "rail" | "grid";
 }) {
   const img = a.cover_image_url || GROUP_IMAGE[a.group_key];
@@ -74,7 +74,7 @@ export function ActivityCard({
           </p>
         )}
         <div className="mt-auto pt-1">
-          <AddToAgendaButton activity={a} defaultStart={defaultStart} variant="soft" />
+          <AddToAgendaButton activity={a} {...(defaultStart ? { defaultStart } : {})} variant="soft" />
         </div>
       </div>
     </Link>

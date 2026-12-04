@@ -1,7 +1,7 @@
 /** "HH:MM[:SS]" -> minutes since midnight */
 export function timeToMinutes(t: string): number {
   const [h, m] = t.split(":").map(Number);
-  return h * 60 + (m || 0);
+  return (h ?? 0) * 60 + (m ?? 0);
 }
 
 export function minutesToLabel(min: number): string {
@@ -46,7 +46,7 @@ export function isoDate(d: Date): string {
 
 export function parseIsoDate(s: string): Date {
   const [y, m, d] = s.split("-").map(Number);
-  return new Date(y, m - 1, d);
+  return new Date(y ?? 2026, (m ?? 1) - 1, d ?? 1);
 }
 
 export type DayPeriod = "morning" | "afternoon" | "evening" | "night";

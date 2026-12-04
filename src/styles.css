@@ -6,14 +6,13 @@
 @custom-variant dark (&:is(.dark *));
 
 /*
- * RULIS design system — "tangerina + lagoa".
- * Warm off-white canvas, ink text, a vibrant tangerine as the signature color
- * and a lagoon teal as the cool counterpoint. Category colors live here too.
+ * RULIS design system — Ink, Coral, Peach, Lilac & Butter on airy off-white.
+ * Typography: Outfit (Headings Light 300, Body Regular 400, Labels Medium 500).
  */
 
 @theme inline {
-  --font-sans: "Onest", ui-sans-serif, system-ui, sans-serif;
-  --font-display: "Bricolage Grotesque", "Onest", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "Outfit", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Outfit", ui-sans-serif, system-ui, sans-serif;
 
   --radius-sm: calc(var(--radius) - 6px);
   --radius-md: calc(var(--radius) - 4px);
@@ -37,6 +36,9 @@
   --color-muted-foreground: var(--muted-foreground);
   --color-accent: var(--accent);
   --color-accent-foreground: var(--accent-foreground);
+  --color-peach: var(--peach);
+  --color-lilac: var(--lilac);
+  --color-butter: var(--butter);
   --color-lagoon: var(--lagoon);
   --color-lagoon-foreground: var(--lagoon-foreground);
   --color-sun: var(--sun);
@@ -91,73 +93,86 @@
 }
 
 :root {
-  --radius: 1rem;
-  --background: oklch(0.985 0.008 85);
-  --foreground: oklch(0.22 0.028 255);
+  --radius: 1.25rem;
+  /* Core palette from brand sheet:
+   * Ink    #17161B -> oklch(0.205 0.012 285)
+   * Coral  #FF6B4A -> oklch(0.695 0.195 31)
+   * Peach  #FFC2A1 -> oklch(0.845 0.095 45)
+   * Lilac  #C7B6FF -> oklch(0.805 0.115 292)
+   * Butter #FFE9A6 -> oklch(0.935 0.105 92)
+   */
+  --background: oklch(0.978 0.005 85);
+  --foreground: oklch(0.205 0.012 285);
   --card: oklch(1 0 0);
-  --card-foreground: oklch(0.22 0.028 255);
+  --card-foreground: oklch(0.205 0.012 285);
   --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.22 0.028 255);
-  --primary: oklch(0.66 0.205 38);
-  --primary-foreground: oklch(0.99 0.008 85);
-  --primary-soft: oklch(0.95 0.045 50);
-  --secondary: oklch(0.955 0.014 85);
-  --secondary-foreground: oklch(0.22 0.028 255);
-  --muted: oklch(0.955 0.012 85);
-  --muted-foreground: oklch(0.5 0.022 255);
-  --accent: oklch(0.94 0.04 195);
-  --accent-foreground: oklch(0.36 0.075 205);
-  --lagoon: oklch(0.58 0.105 200);
-  --lagoon-foreground: oklch(0.99 0.008 85);
-  --sun: oklch(0.86 0.15 85);
-  --ink: oklch(0.22 0.028 255);
-  --ink-foreground: oklch(0.985 0.008 85);
-  --success: oklch(0.6 0.14 155);
-  --warning: oklch(0.75 0.15 75);
-  --destructive: oklch(0.58 0.22 25);
-  --destructive-foreground: oklch(0.99 0.008 85);
-  --border: oklch(0.91 0.012 85);
-  --input: oklch(0.9 0.014 85);
-  --ring: oklch(0.66 0.205 38);
+  --popover-foreground: oklch(0.205 0.012 285);
+  --primary: oklch(0.695 0.195 31);
+  --primary-foreground: oklch(1 0 0);
+  --primary-soft: oklch(0.945 0.042 42);
+  --secondary: oklch(0.96 0.006 85);
+  --secondary-foreground: oklch(0.205 0.012 285);
+  --muted: oklch(0.955 0.008 85);
+  --muted-foreground: oklch(0.52 0.015 285);
+  --accent: oklch(0.93 0.048 292);
+  --accent-foreground: oklch(0.28 0.045 290);
+  --peach: oklch(0.845 0.095 45);
+  --lilac: oklch(0.805 0.115 292);
+  --butter: oklch(0.935 0.105 92);
+  --lagoon: oklch(0.805 0.115 292);
+  --lagoon-foreground: oklch(0.205 0.012 285);
+  --sun: oklch(0.935 0.105 92);
+  --ink: oklch(0.205 0.012 285);
+  --ink-foreground: oklch(0.985 0.004 85);
+  --success: oklch(0.62 0.13 155);
+  --warning: oklch(0.78 0.14 75);
+  --destructive: oklch(0.58 0.21 25);
+  --destructive-foreground: oklch(1 0 0);
+  --border: oklch(0.92 0.008 85);
+  --input: oklch(0.92 0.008 85);
+  --ring: oklch(0.695 0.195 31);
 
-  --cat-natureza: oklch(0.6 0.14 152);
-  --cat-gastronomia: oklch(0.66 0.17 52);
-  --cat-entretenimento: oklch(0.6 0.2 18);
-  --cat-esporte: oklch(0.58 0.14 240);
-  --cat-cultura: oklch(0.68 0.14 80);
-  --cat-social: oklch(0.62 0.17 355);
-  --cat-familia: oklch(0.62 0.12 180);
+  --cat-natureza: oklch(0.62 0.13 155);
+  --cat-gastronomia: oklch(0.695 0.195 31);
+  --cat-entretenimento: oklch(0.72 0.14 292);
+  --cat-esporte: oklch(0.62 0.12 240);
+  --cat-cultura: oklch(0.8 0.12 85);
+  --cat-social: oklch(0.74 0.14 15);
+  --cat-familia: oklch(0.68 0.11 190);
 
-  --kind-work: oklch(0.45 0.03 255);
-  --kind-study: oklch(0.58 0.14 240);
-  --kind-commitment: oklch(0.62 0.02 255);
-  --kind-exercise: oklch(0.6 0.14 152);
-  --kind-leisure: oklch(0.66 0.205 38);
-  --kind-rest: oklch(0.58 0.105 200);
+  --kind-work: oklch(0.28 0.015 285);
+  --kind-study: oklch(0.72 0.13 292);
+  --kind-commitment: oklch(0.56 0.015 285);
+  --kind-exercise: oklch(0.62 0.13 155);
+  --kind-leisure: oklch(0.695 0.195 31);
+  --kind-rest: oklch(0.85 0.11 90);
 
-  --gradient-sunset: linear-gradient(135deg, oklch(0.66 0.205 38), oklch(0.78 0.17 65));
-  --gradient-lagoon: linear-gradient(135deg, oklch(0.58 0.105 200), oklch(0.7 0.12 175));
-  --gradient-scrim: linear-gradient(180deg, oklch(0.22 0.028 255 / 0) 35%, oklch(0.22 0.028 255 / 0.85) 100%);
-  --gradient-canvas: radial-gradient(1200px 600px at 100% -10%, oklch(0.95 0.045 50 / 0.8), transparent 60%),
-    radial-gradient(900px 500px at -10% 10%, oklch(0.94 0.04 195 / 0.6), transparent 60%);
+  --gradient-sunset: linear-gradient(135deg, oklch(0.695 0.195 31), oklch(0.77 0.155 42));
+  --gradient-lagoon: linear-gradient(135deg, oklch(0.84 0.095 292), oklch(0.9 0.065 292));
+  --gradient-peach: linear-gradient(135deg, oklch(0.94 0.06 45), oklch(0.96 0.075 88));
+  --gradient-scrim: linear-gradient(180deg, oklch(0.205 0.012 285 / 0) 35%, oklch(0.205 0.012 285 / 0.82) 100%);
+  --gradient-canvas:
+    radial-gradient(900px 560px at 95% -5%, oklch(0.845 0.095 45 / 0.55), transparent 62%),
+    radial-gradient(800px 520px at 15% 100%, oklch(0.935 0.105 92 / 0.5), transparent 60%),
+    radial-gradient(700px 480px at -5% 15%, oklch(0.805 0.115 292 / 0.25), transparent 58%);
 
-  --shadow-card-value: 0 1px 2px oklch(0.22 0.028 255 / 0.06), 0 8px 24px -12px oklch(0.22 0.028 255 / 0.18);
-  --shadow-float-value: 0 20px 50px -20px oklch(0.22 0.028 255 / 0.35);
-  --shadow-glow-value: 0 12px 32px -10px oklch(0.66 0.205 38 / 0.55);
+  --shadow-card-value: 0 2px 10px oklch(0.205 0.012 285 / 0.04), 0 12px 32px -16px oklch(0.205 0.012 285 / 0.12);
+  --shadow-float-value: 0 20px 50px -20px oklch(0.205 0.012 285 / 0.22);
+  --shadow-glow-value: 0 10px 28px -8px oklch(0.695 0.195 31 / 0.55);
 
-  --chart-1: oklch(0.66 0.205 38);
-  --chart-2: oklch(0.58 0.105 200);
-  --chart-3: oklch(0.6 0.14 152);
-  --chart-4: oklch(0.86 0.15 85);
-  --chart-5: oklch(0.62 0.17 355);
-  --sidebar: oklch(0.985 0.008 85);
-  --sidebar-foreground: oklch(0.22 0.028 255);
-  --sidebar-primary: oklch(0.66 0.205 38);
-  --sidebar-primary-foreground: oklch(0.99 0.008 85);
-  --sidebar-accent: oklch(0.955 0.014 85);
-  --sidebar-accent-foreground: oklch(0.22 0.028 255);
-  --sidebar-border: oklch(0.91 0.012 85);
-  --sidebar-ring: oklch(0.66 0.205 38);
+  --chart-1: oklch(0.695 0.195 31);
+  --chart-2: oklch(0.805 0.115 292);
+  --chart-3: oklch(0.845 0.095 45);
+  --chart-4: oklch(0.935 0.105 92);
+  --chart-5: oklch(0.205 0.012 285);
+  --sidebar: oklch(0.99 0.003 85);
+  --sidebar-foreground: oklch(0.205 0.012 285);
+  --sidebar-primary: oklch(0.695 0.195 31);
+  --sidebar-primary-foreground: oklch(1 0 0);
+  --sidebar-accent: oklch(0.955 0.008 85);
+  --sidebar-accent-foreground: oklch(0.205 0.012 285);
+  --sidebar-border: oklch(0.92 0.008 85);
+  --sidebar-ring: oklch(0.695 0.195 31);
 }
 
 @layer base {
@@ -171,23 +186,28 @@
     background-color: var(--color-background);
     color: var(--color-foreground);
     font-family: var(--font-sans);
+    font-weight: 400;
     -webkit-font-smoothing: antialiased;
   }
   h1, h2, h3, h4 {
     font-family: var(--font-display);
-    letter-spacing: -0.02em;
+    font-weight: 300;
+    letter-spacing: -0.025em;
   }
 }
 
 @utility font-display {
   font-family: var(--font-display);
-  letter-spacing: -0.02em;
+  letter-spacing: -0.025em;
 }
 @utility bg-sunset {
   background-image: var(--gradient-sunset);
 }
 @utility bg-lagoon-gradient {
   background-image: var(--gradient-lagoon);
+}
+@utility bg-peach-gradient {
+  background-image: var(--gradient-peach);
 }
 @utility bg-scrim {
   background-image: var(--gradient-scrim);
@@ -216,12 +236,12 @@
   to { opacity: 1; transform: translateY(0); }
 }
 @keyframes pop {
-  0% { opacity: 0; transform: scale(0.92); }
+  0% { opacity: 0; transform: scale(0.94); }
   100% { opacity: 1; transform: scale(1); }
 }
 @keyframes pulse-ring {
-  0% { box-shadow: 0 0 0 0 oklch(0.66 0.205 38 / 0.45); }
-  100% { box-shadow: 0 0 0 18px oklch(0.66 0.205 38 / 0); }
+  0% { box-shadow: 0 0 0 0 oklch(0.695 0.195 31 / 0.45); }
+  100% { box-shadow: 0 0 0 18px oklch(0.695 0.195 31 / 0); }
 }
 
 /* Leaflet markers built from the design system */
@@ -253,7 +273,7 @@
   width: 16px;
   height: 16px;
   border-radius: 999px;
-  background: var(--lagoon);
+  background: var(--ink);
   border: 3px solid var(--card);
   animation: pulse-ring 2.2s ease-out infinite;
 }

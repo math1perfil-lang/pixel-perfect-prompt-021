@@ -91,10 +91,12 @@ export function findConflicts(items: (Interval & { id: string })[]): Set<string>
   const ids = new Set<string>();
   const sorted = [...items].sort((a, b) => a.start.getTime() - b.start.getTime());
   for (let i = 0; i < sorted.length; i++) {
+    const a = sorted[i]!;
     for (let j = i + 1; j < sorted.length; j++) {
-      if (sorted[j].start >= sorted[i].end) break;
-      ids.add(sorted[i].id);
-      ids.add(sorted[j].id);
+      const b = sorted[j]!;
+      if (b.start >= a.end) break;
+      ids.add(a.id);
+      ids.add(b.id);
     }
   }
   return ids;

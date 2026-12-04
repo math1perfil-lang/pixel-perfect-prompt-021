@@ -295,5 +295,5 @@ export function drawSurprise(ranked: Scored[], kind: SurpriseKind, exclude: Set<
     r -= p.score;
     if (r <= 0) return p;
   }
-  return pool[pool.length - 1];
+  return pool[pool.length - 1] ?? null;
 }

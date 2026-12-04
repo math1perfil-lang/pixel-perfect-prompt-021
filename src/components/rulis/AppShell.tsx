@@ -3,12 +3,12 @@ import { Link, useNavigate } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   CalendarDays,
-
   Gift,
   Home,
   LogOut,
   Map,
   PiggyBank,
+  Plus,
   Shield,
   Sparkles,
   Sun,
@@ -53,13 +53,13 @@ export function AppShell({ children }: { children: ReactNode }) {
   const { data: isAdmin } = useQuery(isAdminQuery);
   const signOut = useSignOut();
   const linkBase =
-    "flex items-center gap-3 rounded-2xl px-3 py-2.5 text-sm font-medium text-muted-foreground transition hover:bg-secondary hover:text-foreground";
-  const linkActive = "bg-primary-soft text-primary hover:bg-primary-soft hover:text-primary";
+    "flex items-center gap-3 rounded-full px-3.5 py-2.5 text-sm font-medium text-muted-foreground transition hover:bg-card hover:text-foreground";
+  const linkActive = "bg-ink text-ink-foreground hover:bg-ink hover:text-ink-foreground shadow-card";
 
   return (
     <div className="min-h-dvh bg-background bg-canvas">
       {/* Desktop sidebar */}
-      <aside className="fixed inset-y-0 left-0 z-30 hidden w-64 flex-col border-r bg-background/80 px-4 py-6 backdrop-blur lg:flex">
+      <aside className="fixed inset-y-0 left-0 z-30 hidden w-64 flex-col border-r border-border/60 bg-background/70 px-4 py-6 backdrop-blur-xl lg:flex">
         <Link to="/inicio" className="mb-8 px-2">
           <Logo />
         </Link>
@@ -70,7 +70,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             </Link>
           ))}
         </nav>
-        <p className="mb-2 mt-8 px-3 text-[11px] font-semibold uppercase tracking-[0.16em] text-muted-foreground">Recursos</p>
+        <p className="mb-2 mt-8 px-3.5 text-[11px] font-medium uppercase tracking-[0.16em] text-muted-foreground">Recursos</p>
         <nav className="flex flex-col gap-1" aria-label="Recursos">
           {EXTRA.map((i) => (
             <Link key={i.to} to={i.to} className={linkBase} activeProps={{ className: linkActive }}>
@@ -89,41 +89,65 @@ export function AppShell({ children }: { children: ReactNode }) {
       </aside>
 
       {/* Mobile top bar */}
-      <header className="sticky top-0 z-30 flex items-center justify-between border-b border-border/60 bg-background/85 px-4 py-3 backdrop-blur lg:hidden">
+      <header className="sticky top-0 z-30 flex items-center justify-between bg-background/70 px-5 py-3.5 backdrop-blur-xl lg:hidden">
         <Link to="/inicio">
           <Logo />
         </Link>
-        <div className="flex items-center gap-1">
-          <Link to="/agora" aria-label="RULIS Agora" className="grid size-10 place-items-center rounded-full bg-primary-soft text-primary">
-            <Sparkles className="size-5" />
+        <div className="flex items-center gap-2">
+          <Link to="/surpresa" aria-label="Surpreenda-me" className="grid size-10 place-items-center rounded-full bg-card text-foreground shadow-card">
+            <Gift className="size-4" />
           </Link>
-          <Link to="/surpresa" aria-label="Surpreenda-me" className="grid size-10 place-items-center rounded-full bg-secondary">
-            <Gift className="size-5" />
+          <Link to="/perfil" aria-label="Meu perfil" className="grid size-10 place-items-center rounded-full bg-ink text-ink-foreground shadow-card">
+            <User className="size-4" />
           </Link>
         </div>
       </header>
 
-      <main className="mx-auto w-full max-w-6xl px-4 pb-28 pt-6 lg:pl-72 lg:pr-8 lg:pb-12 lg:pt-10 xl:max-w-7xl">{children}</main>
+      <main className="mx-auto w-full max-w-6xl px-4 pb-32 pt-5 lg:pl-72 lg:pr-8 lg:pb-12 lg:pt-10 xl:max-w-7xl">{children}</main>
 
-      {/* Mobile bottom nav */}
+      {/* Mobile floating pill nav (inspired by reference: circular buttons, Ink active, Coral center CTA) */}
       <nav
         aria-label="Principal"
-        className="fixed inset-x-3 bottom-3 z-40 flex items-center justify-around rounded-full border border-border/70 bg-card/90 px-2 py-1.5 shadow-float backdrop-blur pb-safe lg:hidden"
+        className="fixed inset-x-0 bottom-4 z-40 mx-auto flex w-fit items-center gap-2 rounded-full border border-card/80 bg-card/80 p-2 shadow-float backdrop-blur-xl lg:hidden"
       >
-        {MAIN.map((i) => (
-          <Link
-            key={i.to}
-            to={i.to}
-            className="flex flex-1 flex-col items-center gap-0.5 rounded-full py-1.5 text-[11px] font-medium text-muted-foreground"
-            activeProps={{ className: "text-primary" }}
-          >
+        {[
+          { to: "/inicio" as const, label: "Início", icon: Home },
+          { to: "/explorar" as const, label: "Explorar", icon: Map },
+        ].map((i) => (
+          <Link key={i.to} to={i.to} aria-label={i.label}>
             {({ isActive }) => (
-              <>
-                <span className={`grid h-8 w-12 place-items-center rounded-full transition ${isActive ? "bg-primary-soft" : ""}`}>
-                  <i.icon className="size-5" />
-                </span>
-                {i.label}
-              </>
+              <span
+                className={`grid size-12 place-items-center rounded-full transition active:scale-95 ${
+                  isActive ? "bg-ink text-ink-foreground shadow-card" : "bg-card text-muted-foreground"
+                }`}
+              >
+                <i.icon className="size-5" />
+              </span>
+            )}
+          </Link>
+        ))}
+
+        <Link
+          to="/agora"
+          aria-label="RULIS Agora"
+          className="grid size-12 place-items-center rounded-full bg-sunset text-primary-foreground shadow-glow transition active:scale-95"
+        >
+          <Plus className="size-5 stroke-[2.5]" />
+        </Link>
+
+        {[
+          { to: "/agenda" as const, label: "Agenda", icon: CalendarDays },
+          { to: "/social" as const, label: "Social", icon: Users },
+        ].map((i) => (
+          <Link key={i.to} to={i.to} aria-label={i.label}>
+            {({ isActive }) => (
+              <span
+                className={`grid size-12 place-items-center rounded-full transition active:scale-95 ${
+                  isActive ? "bg-ink text-ink-foreground shadow-card" : "bg-card text-muted-foreground"
+                }`}
+              >
+                <i.icon className="size-5" />
+              </span>
             )}
           </Link>
         ))}
@@ -131,4 +155,3 @@ export function AppShell({ children }: { children: ReactNode }) {
     </div>
   );
 }
-

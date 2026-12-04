@@ -153,7 +153,7 @@ function AuthPage() {
             </div>
           ) : (
             <>
-              <h1 className="text-3xl font-extrabold">
+              <h1 className="text-3xl font-light tracking-[-0.025em]">
                 {mode === "entrar" ? "Bora de novo?" : mode === "criar" ? "Seu tempo livre está pedindo um rolê." : "Esqueceu a senha?"}
               </h1>
               <p className="mt-2 text-muted-foreground">
