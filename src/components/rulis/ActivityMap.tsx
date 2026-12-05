@@ -11,11 +11,13 @@ function loadGoogleMaps(): Promise<typeof google.maps> {
   if (mapsLoader) return mapsLoader;
 
   mapsLoader = new Promise((resolve, reject) => {
-    const key = import.meta.env["VITE_LOVABLE_CONNECTOR_GOOGLE_MAPS_BROWSER_KEY"];
-    const channel = import.meta.env["VITE_LOVABLE_CONNECTOR_GOOGLE_MAPS_TRACKING_ID"];
+    // Prefers your own browser key (VITE_GOOGLE_MAPS_BROWSER_KEY); falls back to the Lovable connector key.
+    const ownKey = import.meta.env["VITE_GOOGLE_MAPS_BROWSER_KEY"];
+    const key = ownKey || import.meta.env["VITE_LOVABLE_CONNECTOR_GOOGLE_MAPS_BROWSER_KEY"];
+    const channel = ownKey ? undefined : import.meta.env["VITE_LOVABLE_CONNECTOR_GOOGLE_MAPS_TRACKING_ID"];
     if (!key) {
       mapsLoader = null;
-      reject(new Error("A chave pública do Google Maps não está configurada."));
+      reject(new Error("A chave pública do Google Maps não está configurada (VITE_GOOGLE_MAPS_BROWSER_KEY)."));
       return;
     }
 
