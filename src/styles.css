@@ -247,40 +247,7 @@
   100% { box-shadow: 0 0 0 18px oklch(0.695 0.195 31 / 0); }
 }
 
-/* Leaflet markers built from the design system */
-.rulis-pin {
-  display: grid;
-  place-items: center;
-  width: 30px;
-  height: 30px;
-  border-radius: 999px 999px 999px 4px;
-  transform: rotate(-45deg);
-  border: 2px solid var(--card);
-  box-shadow: var(--shadow-card-value);
-}
-.rulis-pin > span {
-  transform: rotate(45deg);
-  width: 8px;
-  height: 8px;
-  border-radius: 999px;
-  background: var(--card);
-}
-.rulis-pin[data-group="natureza"] { background: var(--cat-natureza); }
-.rulis-pin[data-group="gastronomia"] { background: var(--cat-gastronomia); }
-.rulis-pin[data-group="entretenimento"] { background: var(--cat-entretenimento); }
-.rulis-pin[data-group="esporte"] { background: var(--cat-esporte); }
-.rulis-pin[data-group="cultura"] { background: var(--cat-cultura); }
-.rulis-pin[data-group="social"] { background: var(--cat-social); }
-.rulis-pin[data-group="familia"] { background: var(--cat-familia); }
-.rulis-me {
-  width: 16px;
-  height: 16px;
-  border-radius: 999px;
-  background: var(--ink);
-  border: 3px solid var(--card);
-  animation: pulse-ring 2.2s ease-out infinite;
-}
-.leaflet-container {
+/* Google Maps inherits the page shell; category colors are read from design tokens. */
+.gm-style {
   font-family: var(--font-sans);
-  background: var(--muted);
 }

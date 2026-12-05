@@ -24,7 +24,7 @@ export const Route = createFileRoute("/_authenticated/_app/explorar")({
     meta: [
       { title: "Explorar — RULIS" },
       { name: "description", content: "Mapa e lista de experiências perto de você, com filtros por distância, preço e duração." },
-      { property: "og:title", content: "Explorar — RUDLIS" },
+      { property: "og:title", content: "Explorar — RULIS" },
       { property: "og:description", content: "Mapa e lista de experiências perto de você." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },

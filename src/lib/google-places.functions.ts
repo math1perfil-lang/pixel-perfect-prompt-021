@@ -54,7 +54,7 @@ export const searchGooglePlaces = createServerFn({ method: "POST" })
   .inputValidator((input) => searchInput.parse(input))
   .handler(async ({ data }): Promise<{ places: GooglePlace[] }> => {
     const lovableKey = process.env["LOVABLE_API_KEY"];
-    const connectionKey = process.env["GOOGLE_MAPS_API_KEY"];
+    const connectionKey = process.env["GOOGLE_MAPS_API_KEY_1"];
     if (!lovableKey || !connectionKey) {
       throw new Error("A conexão com o Google Maps não está configurada.");
     }

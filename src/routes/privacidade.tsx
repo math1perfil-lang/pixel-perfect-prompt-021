@@ -24,8 +24,8 @@ function Privacy() {
         <p>Nome, e-mail, data de nascimento, cidade e estado, foto opcional, interesses, preferências, rotina e disponibilidade que você informa, agenda, roteiros, experiências registradas e interações com sugestões (visualizar, salvar, agendar, ignorar).</p>
         <h2 className="text-xl font-bold">Para que usamos</h2>
         <p>Exclusivamente para gerar e explicar sugestões de lazer para você. Não usamos seus dados para publicidade direcionada e não vendemos dados.</p>
-        <h2 className="text-xl font-bold">Localização</h2>
-        <p>Sua localização é pedida apenas quando você toca em “Usar minha localização”. Ela fica somente no seu navegador durante a sessão e não é armazenada em histórico nos nossos servidores. Sem ela, usamos o centro da cidade como referência.</p>
+        <h2 className="text-xl font-bold">Localização e Google Maps</h2>
+        <p>Sua localização é pedida apenas quando você toca em “Usar minha localização” e fica no navegador durante a sessão. Para exibir lugares reais próximos, as coordenadas da região pesquisada são enviadas ao Google Maps Platform no momento da busca. Não guardamos um histórico da sua localização nos nossos servidores. Sem sua autorização, usamos o centro de Florianópolis como referência.</p>
         <h2 className="text-xl font-bold">Rotina e disponibilidade</h2>
         <p>Sua rotina é privada. Ela nunca é compartilhada automaticamente com outras pessoas e não é usada para cobrar ou pressionar você. Você tem o direito de simplesmente não fazer nada.</p>
         <h2 className="text-xl font-bold">Seus direitos</h2>
