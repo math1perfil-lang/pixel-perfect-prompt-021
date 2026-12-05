@@ -36,6 +36,7 @@ Cidade inicial: Florianópolis (dados demonstrativos identificados).
 - [ ] Substituir OpenStreetMap por Google Maps no Explorar, mantendo o layout
 - [ ] Buscar lugares reais do Google por categoria e região visível, com limite e cache temporário
 - [ ] Exibir nome, endereço, categoria e avaliação ao selecionar um lugar real
+- [ ] Configurar a chave Google Maps/Places fornecida pelo usuário com cobrança na conta Google Cloud dele
 
 ## Redesign visual (referências anexadas)
 - [ ] Esquema de cores idêntico às referências (tonalidade leve, paleta exata)
