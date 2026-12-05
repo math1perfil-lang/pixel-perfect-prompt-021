@@ -1,7 +1,7 @@
 import { lazy, Suspense, useMemo, useState } from "react";
 import { ClientOnly, createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { ExternalLink, List, Map as MapIcon, SlidersHorizontal, Star, X } from "lucide-react";
+import { ArrowRight, List, Map as MapIcon, SlidersHorizontal, Star, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Slider } from "@/components/ui/slider";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
@@ -14,7 +14,7 @@ import { GROUP_DOT, GROUP_LABEL, GROUPS, type GroupKey } from "@/lib/constants";
 import { haversineKm, estimateTravelMinutes } from "@/lib/geo";
 import { durationRange, km, priceLabel } from "@/lib/format";
 import { clampNearbyRadiusKm, type MapSearchArea } from "@/lib/google-places";
-import { searchGooglePlaces } from "@/lib/google-places.functions";
+import { getPlacePhotoUrl, searchGooglePlaces } from "@/lib/google-places.functions";
 import { cn } from "@/lib/utils";
 
 const ActivityMap = lazy(() => import("@/components/rulis/ActivityMap"));
@@ -127,6 +127,20 @@ function Explorar() {
 
   const selectedPlace = googleItems.find((place) => place.id === selected);
   const selectedDistance = selectedPlace ? haversineKm(origin, selectedPlace) : null;
+
+  // Thumbnail of the selected place (the Google photo URL is resolved on the server).
+  const photoName = selectedPlace?.photoName ?? null;
+  const photo = useQuery({
+    queryKey: ["place-photo", photoName],
+    queryFn: () => getPlacePhotoUrl({ data: { photoName: photoName!, maxWidth: 640 } }),
+    enabled: photoName !== null,
+    staleTime: 1000 * 60 * 30,
+    gcTime: 1000 * 60 * 60,
+    retry: false,
+    refetchOnWindowFocus: false,
+  });
+  const photoUrl = photo.data?.url ?? null;
+
   const toggleGroup = (group: GroupKey) =>
     setF({ ...f, groups: f.groups.includes(group) ? f.groups.filter((item) => item !== group) : [...f.groups, group] });
   const activeCount =
@@ -205,33 +219,59 @@ function Explorar() {
           )}
           {selectedPlace && (
             <div className="absolute inset-x-3 bottom-3 z-[500] animate-rise md:left-auto md:right-4 md:w-96">
-              <div className="relative rounded-3xl bg-card p-4 shadow-float">
-                <button className="absolute right-3 top-3 text-muted-foreground" aria-label="Fechar" onClick={() => setSelected(null)}>
+              <div className="relative overflow-hidden rounded-3xl bg-card shadow-float">
+                {photoName && (
+                  <div className="relative h-28 bg-muted">
+                    {photoUrl && (
+                      <img
+                        src={photoUrl}
+                        alt={`Foto de ${selectedPlace.name}`}
+                        loading="lazy"
+                        referrerPolicy="no-referrer"
+                        className="size-full object-cover"
+                      />
+                    )}
+                    {photoUrl && (
+                      <span className="absolute bottom-1.5 left-2 rounded-full bg-ink/60 px-2 py-0.5 text-[10px] font-medium text-ink-foreground backdrop-blur">
+                        Foto: Google Maps
+                      </span>
+                    )}
+                  </div>
+                )}
+                <button
+                  className={cn(
+                    "absolute right-3 top-3 z-10 text-muted-foreground",
+                    photoName && "rounded-full bg-card/90 p-1.5 shadow-card",
+                  )}
+                  aria-label="Fechar"
+                  onClick={() => setSelected(null)}
+                >
                   <X className="size-4" />
                 </button>
-                <p className="flex items-center gap-1.5 text-xs font-semibold">
-                  <span className={cn("size-2 rounded-full", GROUP_DOT[selectedPlace.group_key])} />
-                  {GROUP_LABEL[selectedPlace.group_key]} · Google
-                </p>
-                <p className="mt-1 pr-6 font-display text-lg font-bold">{selectedPlace.name}</p>
-                {selectedPlace.rating != null && (
-                  <p className="mt-1 flex items-center gap-1 text-sm font-medium">
-                    <Star className="size-4 fill-warning text-warning" />
-                    {selectedPlace.rating.toFixed(1)}
-                    {selectedPlace.ratingCount != null && <span className="text-muted-foreground">({selectedPlace.ratingCount} avaliações)</span>}
+                <div className="p-4">
+                  <p className="flex items-center gap-1.5 text-xs font-semibold">
+                    <span className={cn("size-2 rounded-full", GROUP_DOT[selectedPlace.group_key])} />
+                    {GROUP_LABEL[selectedPlace.group_key]} · Google
                   </p>
-                )}
-                {selectedPlace.address && <p className="mt-1 text-sm text-muted-foreground">{selectedPlace.address}</p>}
-                <p className="mt-1 text-sm text-muted-foreground">
-                  {km(selectedDistance)} · ~{estimateTravelMinutes(selectedDistance ?? 0)} min de carro (estimativa)
-                </p>
-                {selectedPlace.mapsUrl && (
+                  <p className="mt-1 pr-6 font-display text-lg font-bold">{selectedPlace.name}</p>
+                  {selectedPlace.rating != null && (
+                    <p className="mt-1 flex items-center gap-1 text-sm font-medium">
+                      <Star className="size-4 fill-warning text-warning" />
+                      {selectedPlace.rating.toFixed(1)}
+                      {selectedPlace.ratingCount != null && <span className="text-muted-foreground">({selectedPlace.ratingCount} avaliações)</span>}
+                    </p>
+                  )}
+                  {selectedPlace.address && <p className="mt-1 text-sm text-muted-foreground">{selectedPlace.address}</p>}
+                  <p className="mt-1 text-sm text-muted-foreground">
+                    {km(selectedDistance)} · ~{estimateTravelMinutes(selectedDistance ?? 0)} min de carro (estimativa)
+                  </p>
                   <Button asChild variant="soft" size="sm" className="mt-3">
-                    <a href={selectedPlace.mapsUrl} target="_blank" rel="noreferrer">
-                      Ver no Google Maps <ExternalLink />
-                    </a>
+                    {/* A rota /lugar/$id é gerada automaticamente; o cast evita erro de tipos antes da geração. */}
+                    <Link to={"/lugar/$id" as never} params={{ id: selectedPlace.id } as never}>
+                      Ver perfil <ArrowRight />
+                    </Link>
                   </Button>
-                )}
+                </div>
               </div>
             </div>
           )}
