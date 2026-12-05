@@ -49,28 +49,57 @@ const FIELD_MASK = [
   "places.priceLevel",
 ].join(",");
 
+const GOOGLE_PLACES_URL = "https://places.googleapis.com/v1/places:searchNearby";
+const LOVABLE_GATEWAY_URL = "https://connector-gateway.lovable.dev/google_maps/places/v1/places:searchNearby";
+
+/**
+ * Prefers your own Google Places API key (secret GOOGLE_PLACES_API_KEY, server only).
+ * Falls back to the Lovable Google Maps connector when that secret is not set.
+ */
+function placesRequestTarget(): { url: string; headers: Record<string, string> } {
+  const ownKey = process.env["GOOGLE_PLACES_API_KEY"];
+  if (ownKey) {
+    return {
+      url: GOOGLE_PLACES_URL,
+      headers: {
+        "X-Goog-Api-Key": ownKey,
+        "Content-Type": "application/json",
+        "X-Goog-FieldMask": FIELD_MASK,
+      },
+    };
+  }
+
+  const lovableKey = process.env["LOVABLE_API_KEY"];
+  const connectionKey = process.env["GOOGLE_MAPS_API_KEY"];
+  if (!lovableKey || !connectionKey) {
+    throw new Error("A chave do Google Places não está configurada (GOOGLE_PLACES_API_KEY).");
+  }
+  return {
+    url: LOVABLE_GATEWAY_URL,
+    headers: {
+      Authorization: `Bearer ${lovableKey}`,
+      "X-Connection-Api-Key": connectionKey,
+      "Content-Type": "application/json",
+      "X-Goog-FieldMask": FIELD_MASK,
+    },
+  };
+}
+
 export const searchGooglePlaces = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((input) => searchInput.parse(input))
   .handler(async ({ data }): Promise<{ places: GooglePlace[] }> => {
-    const lovableKey = process.env["LOVABLE_API_KEY"];
-    const connectionKey = process.env["GOOGLE_MAPS_API_KEY"];
-    if (!lovableKey || !connectionKey) {
-      throw new Error("A conexão com o Google Maps não está configurada.");
-    }
+    const target = placesRequestTarget();
 
-    const response = await fetch("https://connector-gateway.lovable.dev/google_maps/places/v1/places:searchNearby", {
+    const response = await fetch(target.url, {
       method: "POST",
-      headers: {
-        Authorization: `Bearer ${lovableKey}`,
-        "X-Connection-Api-Key": connectionKey,
-        "Content-Type": "application/json",
-        "X-Goog-FieldMask": FIELD_MASK,
-      },
+      headers: target.headers,
       body: JSON.stringify({
         includedTypes: includedTypesForGroups(data.groups),
         maxResultCount: GOOGLE_PLACES_RESULT_LIMIT,
         rankPreference: "DISTANCE",
+        languageCode: "pt-BR",
+        regionCode: "BR",
         locationRestriction: {
           circle: {
             center: { latitude: data.lat, longitude: data.lng },
@@ -92,10 +121,10 @@ export const searchGooglePlaces = createServerFn({ method: "POST" })
           // Keep the provider body available in the error below.
         }
         if (reason === "API_KEY_HTTP_REFERRER_BLOCKED") {
-          throw new Error("A chave do Google Maps está restrita por endereço. No Google Cloud Console, libere a chave do servidor para uso sem restrição de endereço ou por IP.");
+          throw new Error("A chave do Google Places está restrita por endereço de site. Para a chave do servidor, use restrição por API (e opcionalmente por IP), não por endereço de site.");
         }
         if (reason === "API_KEY_SERVICE_BLOCKED") {
-          throw new Error("A chave do Google Maps não permite a Places API (New). Habilite essa API para a chave do servidor no Google Cloud Console.");
+          throw new Error("A chave do Google Places não permite a Places API (New). Habilite essa API para a chave do servidor no Google Cloud Console.");
         }
       }
       throw new Error(`O Google não conseguiu buscar os lugares agora [${response.status}]: ${errorBody}`);
