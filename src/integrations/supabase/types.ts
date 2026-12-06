@@ -660,6 +660,7 @@ export type Database = {
       }
       profiles: {
         Row: {
+          allow_invites: boolean
           avatar_url: string | null
           birth_date: string | null
           city: string | null
@@ -668,14 +669,21 @@ export type Database = {
           full_name: string | null
           id: string
           is_active: boolean
+          is_public: boolean
+          location_consent: boolean
           onboarding_completed: boolean
           plan: string
+          share_activities: boolean
+          share_availability: boolean
           state: string | null
           terms_accepted_at: string | null
+          tribe_visible: boolean
           updated_at: string
+          username: string | null
         }
         ComputedFields: never
         Insert: {
+          allow_invites?: boolean
           avatar_url?: string | null
           birth_date?: string | null
           city?: string | null
@@ -684,13 +692,20 @@ export type Database = {
           full_name?: string | null
           id: string
           is_active?: boolean
+          is_public?: boolean
+          location_consent?: boolean
           onboarding_completed?: boolean
           plan?: string
+          share_activities?: boolean
+          share_availability?: boolean
           state?: string | null
           terms_accepted_at?: string | null
+          tribe_visible?: boolean
           updated_at?: string
+          username?: string | null
         }
         Update: {
+          allow_invites?: boolean
           avatar_url?: string | null
           birth_date?: string | null
           city?: string | null
@@ -699,11 +714,17 @@ export type Database = {
           full_name?: string | null
           id?: string
           is_active?: boolean
+          is_public?: boolean
+          location_consent?: boolean
           onboarding_completed?: boolean
           plan?: string
+          share_activities?: boolean
+          share_availability?: boolean
           state?: string | null
           terms_accepted_at?: string | null
+          tribe_visible?: boolean
           updated_at?: string
+          username?: string | null
         }
         Relationships: []
       }
@@ -778,6 +799,61 @@ export type Database = {
         }
         Relationships: []
       }
+      role_invites: {
+        Row: {
+          created_at: string
+          ends_at: string | null
+          group_id: string
+          id: string
+          maps_url: string | null
+          message: string | null
+          place_address: string | null
+          place_group: string | null
+          place_id: string | null
+          place_name: string
+          recipient_id: string
+          responded_at: string | null
+          sender_id: string
+          starts_at: string | null
+          status: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          ends_at?: string | null
+          group_id?: string
+          id?: string
+          maps_url?: string | null
+          message?: string | null
+          place_address?: string | null
+          place_group?: string | null
+          place_id?: string | null
+          place_name: string
+          recipient_id: string
+          responded_at?: string | null
+          sender_id: string
+          starts_at?: string | null
+          status?: string
+        }
+        Update: {
+          created_at?: string
+          ends_at?: string | null
+          group_id?: string
+          id?: string
+          maps_url?: string | null
+          message?: string | null
+          place_address?: string | null
+          place_group?: string | null
+          place_id?: string | null
+          place_name?: string
+          recipient_id?: string
+          responded_at?: string | null
+          sender_id?: string
+          starts_at?: string | null
+          status?: string
+        }
+        Relationships: []
+      }
       saved_activities: {
         Row: {
           activity_id: string
@@ -811,6 +887,40 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      tribe_connections: {
+        Row: {
+          addressee_category: string
+          addressee_id: string
+          created_at: string
+          id: string
+          requester_category: string
+          requester_id: string
+          responded_at: string | null
+          status: string
+        }
+        ComputedFields: never
+        Insert: {
+          addressee_category?: string
+          addressee_id: string
+          created_at?: string
+          id?: string
+          requester_category?: string
+          requester_id: string
+          responded_at?: string | null
+          status?: string
+        }
+        Update: {
+          addressee_category?: string
+          addressee_id?: string
+          created_at?: string
+          id?: string
+          requester_category?: string
+          requester_id?: string
+          responded_at?: string | null
+          status?: string
+        }
+        Relationships: []
       }
       user_availability: {
         Row: {
@@ -1038,6 +1148,7 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      _user_free: { Args: { _d: string; _uid: string }; Returns: unknown }
       admin_list_users: {
         Args: Record<PropertyKey, never>
         Returns: {
@@ -1056,6 +1167,7 @@ export type Database = {
         Args: { _active: boolean; _user_id: string }
         Returns: undefined
       }
+      can_view_avatar: { Args: { _owner: string }; Returns: boolean }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]
@@ -1063,6 +1175,69 @@ export type Database = {
         }
         Returns: boolean
       }
+      make_username: { Args: { _name: string }; Returns: string }
+      my_role_invites: { Args: Record<PropertyKey, never>; Returns: Json }
+      remove_tribe_connection: { Args: { _id: string }; Returns: undefined }
+      respond_role_invite: {
+        Args: { _id: string; _status: string }
+        Returns: undefined
+      }
+      respond_tribe_invite: {
+        Args: { _accept: boolean; _category?: string; _id: string }
+        Returns: undefined
+      }
+      search_tribe_users: {
+        Args: { _q: string }
+        Returns: {
+          avatar_url: string
+          city: string
+          full_name: string
+          id: string
+          relation: string
+          state: string
+          username: string
+        }[]
+      }
+      send_role_invite: {
+        Args: {
+          _ends: string
+          _maps_url: string
+          _message: string
+          _place_address: string
+          _place_group: string
+          _place_id: string
+          _place_name: string
+          _recipients: string[]
+          _starts: string
+        }
+        Returns: number
+      }
+      send_tribe_invite: {
+        Args: { _category?: string; _target: string }
+        Returns: string
+      }
+      set_tribe_category: {
+        Args: { _category: string; _id: string }
+        Returns: undefined
+      }
+      set_username: { Args: { _username: string }; Returns: string }
+      tribe_common_slots: {
+        Args: { _days?: number; _member: string }
+        Returns: {
+          day: string
+          ends: string
+          starts: string
+        }[]
+      }
+      tribe_free_slots: {
+        Args: { _days?: number; _member: string }
+        Returns: {
+          day: string
+          ends: string
+          starts: string
+        }[]
+      }
+      tribe_overview: { Args: Record<PropertyKey, never>; Returns: Json }
     }
     Enums: {
       app_role: "admin" | "user"
