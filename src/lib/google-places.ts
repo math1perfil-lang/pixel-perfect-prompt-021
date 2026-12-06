@@ -30,14 +30,29 @@ export function includedTypesForGroups(groups: readonly GroupKey[]): string[] {
   return [...new Set(selected.flatMap((group) => PLACE_TYPES_BY_GROUP[group]))];
 }
 
-export function groupForPlaceTypes(primaryType?: string, types: readonly string[] = []): GroupKey {
-  const ordered = primaryType ? [primaryType, ...types] : types;
-  for (const type of ordered) {
-    for (const group of GROUP_PRIORITY) {
-      if (PLACE_TYPES_BY_GROUP[group].includes(type)) return group;
-    }
+/** Groups a single Google type belongs to, in RULIS priority order. */
+function groupsForType(type: string): GroupKey[] {
+  return GROUP_PRIORITY.filter((group) => PLACE_TYPES_BY_GROUP[group].includes(type));
+}
+
+/**
+ * Decides the single RULIS group of a place.
+ * 1. The place's main (primary) type decides; Google's order of the other types is ignored.
+ * 2. If the person filtered by groups (`preferred`), the place keeps a preferred group it genuinely matches
+ *    (by its main type first, then by any of its types), so a "Natureza" search never returns a "Cultura" dot.
+ * 3. Otherwise the highest-priority matching group wins.
+ */
+export function groupForPlaceTypes(primaryType?: string, types: readonly string[] = [], preferred: readonly GroupKey[] = []): GroupKey {
+  const primaryPool = primaryType ? groupsForType(primaryType) : [];
+  const allPool = [...new Set(types.flatMap(groupsForType))].sort((a, b) => GROUP_PRIORITY.indexOf(a) - GROUP_PRIORITY.indexOf(b));
+
+  if (preferred.length > 0) {
+    const fromPrimary = primaryPool.find((group) => preferred.includes(group));
+    if (fromPrimary) return fromPrimary;
+    const fromAll = allPool.find((group) => preferred.includes(group));
+    if (fromAll) return fromAll;
   }
-  return "entretenimento";
+  return primaryPool[0] ?? allPool[0] ?? "entretenimento";
 }
 
 export function googlePriceLevel(value?: string): number | null {
