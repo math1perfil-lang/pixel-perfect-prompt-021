@@ -233,6 +233,9 @@
 @utility pb-safe {
   padding-bottom: max(env(safe-area-inset-bottom), 0.5rem);
 }
+@utility pt-safe {
+  padding-top: max(env(safe-area-inset-top), 0.75rem);
+}
 
 @keyframes rise {
   from { opacity: 0; transform: translateY(12px); }

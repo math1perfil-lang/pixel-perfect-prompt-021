@@ -1,8 +1,9 @@
 import { useMemo } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { ArrowRight, CalendarClock, Gift, Radar, Sparkles, Sun } from "lucide-react";
+import { ArrowRight, Calendar, CalendarClock, ChevronRight, Clock, Gift, Radar, Sparkles, Star, Sun } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import intervalNight from "@/assets/interval-night.jpg";
 import { ActivityCard } from "@/components/rulis/ActivityCard";
 import { EmptyState, ErrorBlock, HScroll, LoadingBlock, Section } from "@/components/rulis/common";
 import { OriginControl, WeatherChip } from "@/components/rulis/WeatherAndOrigin";
@@ -73,10 +74,22 @@ function Home() {
       <div className="mb-6 flex flex-wrap items-center gap-2">
         <WeatherChip />
       </div>
-      <h1 className="text-[2.1rem] font-extrabold leading-tight md:text-5xl animate-rise">
-        {greeting(now)}, {first}.
-        <span className="block text-muted-foreground">Qual seu próximo rolê?</span>
-      </h1>
+      <div className="relative pr-12">
+        <h1 className="text-[2.1rem] font-extrabold leading-tight md:text-5xl animate-rise">
+          {greeting(now)}, {first}.
+          <span className="block text-muted-foreground">Qual seu próximo rolê?</span>
+        </h1>
+        <svg
+          aria-hidden="true"
+          viewBox="0 0 40 36"
+          fill="none"
+          className="pointer-events-none absolute -top-2 right-0 size-10 text-primary"
+        >
+          <path d="M8 14L12 4" stroke="currentColor" strokeWidth="3.2" strokeLinecap="round" />
+          <path d="M16 18L26 10" stroke="currentColor" strokeWidth="3.2" strokeLinecap="round" />
+          <path d="M20 26L33 23" stroke="currentColor" strokeWidth="3.2" strokeLinecap="round" />
+        </svg>
+      </div>
       <div className="mt-3">
         <OriginControl />
       </div>
@@ -84,6 +97,19 @@ function Home() {
       {/* Next free time */}
       <div className="mt-6 grid gap-4 md:grid-cols-[1.3fr_1fr]">
         <div className="relative overflow-hidden rounded-[2rem] bg-ink bg-interval p-6 text-ink-foreground shadow-float animate-rise">
+          <img
+            src={intervalNight}
+            alt=""
+            aria-hidden="true"
+            loading="eager"
+            width={1152}
+            height={576}
+            className="pointer-events-none absolute inset-0 size-full object-cover object-right opacity-85"
+          />
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 bg-gradient-to-r from-ink via-ink/85 to-transparent"
+          />
           <p className="relative flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.16em] text-sun">
             <CalendarClock className="size-4" /> Seu próximo intervalo disponível
           </p>
@@ -92,8 +118,11 @@ function Home() {
           ) : next ? (
             <div className="relative">
               <p className="mt-3 font-display text-3xl font-extrabold">{dateLabel(next.start, { weekday: "long", day: "numeric", month: "short" })}</p>
-              <p className="text-xl opacity-90">
-                {hhmm(next.start)} às {hhmm(next.end)} · {minutesToLabel(next.minutes)} disponíveis
+              <p className="mt-1 flex items-center gap-2 text-lg opacity-90">
+                <Clock className="size-4 shrink-0 opacity-80" />
+                <span>
+                  {hhmm(next.start)} às {hhmm(next.end)} · {minutesToLabel(next.minutes)} disponíveis
+                </span>
               </p>
               <Button asChild variant="hero" className="mt-5">
                 <Link to="/agora" search={{ min: next.minutes, at: next.start.toISOString() }}>
@@ -118,26 +147,44 @@ function Home() {
           )}
         </div>
         <div className="grid grid-cols-2 gap-4">
-          <Link to="/agora" className="flex flex-col justify-between rounded-[2rem] bg-sunset p-5 text-primary-foreground shadow-glow transition hover:-translate-y-0.5">
-            <Sparkles className="size-6" />
-            <div>
-              <p className="font-display text-xl font-extrabold">RULIS Agora</p>
-              <p className="text-sm opacity-90">Tenho um tempinho. E aí?</p>
+          <Link to="/agora" className="relative flex min-h-40 flex-col justify-between overflow-hidden rounded-[2rem] bg-sunset p-5 text-primary-foreground shadow-glow transition hover:-translate-y-0.5">
+            <Star className="size-6" />
+            <div className="flex items-end justify-between gap-2">
+              <div>
+                <p className="font-display text-xl font-extrabold">RULIS Agora</p>
+                <p className="text-sm opacity-90">Tenho um tempinho. E aí?</p>
+              </div>
+              <span className="grid size-8 shrink-0 place-items-center rounded-full bg-primary-foreground/20">
+                <ChevronRight className="size-4" />
+              </span>
             </div>
           </Link>
-          <Link to="/surpresa" className="flex flex-col justify-between rounded-[2rem] bg-lagoon-gradient p-5 text-lagoon-foreground shadow-card transition hover:-translate-y-0.5">
+          <Link to="/surpresa" className="relative flex min-h-40 flex-col justify-between overflow-hidden rounded-[2rem] bg-lagoon-gradient p-5 text-lagoon-foreground shadow-card transition hover:-translate-y-0.5">
             <Gift className="size-6" />
-            <div>
-              <p className="font-display text-xl font-extrabold">Surpreenda-me</p>
-              <p className="text-sm opacity-90">Deixa que a gente escolhe.</p>
+            <div className="flex items-end justify-between gap-2">
+              <div>
+                <p className="font-display text-xl font-extrabold">Surpreenda-me</p>
+                <p className="text-sm opacity-90">Deixa que a gente escolhe.</p>
+              </div>
+              <span className="grid size-8 shrink-0 place-items-center rounded-full bg-card/70 text-foreground">
+                <ChevronRight className="size-4" />
+              </span>
             </div>
           </Link>
-          <Link to="/fim-de-semana" className="col-span-2 flex items-center justify-between rounded-[2rem] bg-card p-5 shadow-card transition hover:-translate-y-0.5">
-            <div>
-              <p className="font-display text-lg font-extrabold">Seu sábado ainda está sem planos?</p>
-              <p className="text-sm text-muted-foreground">Monte o fim de semana no seu ritmo.</p>
+          <Link to="/fim-de-semana" className="col-span-2 flex items-center justify-between gap-3 rounded-[2rem] bg-card p-4 shadow-card transition hover:-translate-y-0.5">
+            <div className="flex items-center gap-3.5">
+              <span className="grid size-12 shrink-0 place-items-center rounded-full bg-primary-soft text-primary">
+                <Calendar className="size-5" />
+              </span>
+              <div>
+                <p className="font-display text-lg font-extrabold leading-snug">Seu sábado ainda está sem planos?</p>
+                <p className="text-sm text-muted-foreground">Monte o fim de semana no seu ritmo.</p>
+              </div>
             </div>
-            <Sun className="size-7 text-sun" />
+            <div className="flex shrink-0 items-center gap-1.5">
+              <Sun className="size-6 text-primary" />
+              <ChevronRight className="size-4 text-muted-foreground" />
+            </div>
           </Link>
         </div>
       </div>
