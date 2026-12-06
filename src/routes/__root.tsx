@@ -82,7 +82,8 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     // twitter:image here: every page without its own would inherit the root's preview image.
     meta: [
       { charSet: "utf-8" },
-      { name: "viewport", content: "width=device-width, initial-scale=1" },
+      // Tela fixa: o app não amplia com pinça nem com toque duplo. O zoom existe só dentro do quadro do mapa.
+      { name: "viewport", content: "width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" },
       { title: "RULIS — Gestão inteligente do seu tempo livre" },
       { name: "description", content: "Descubra, organize e aproveite seu tempo livre com sugestões que respeitam sua rotina, distância e orçamento." },
       { name: "theme-color", content: "#f6f3ec" },
@@ -125,9 +126,34 @@ function RootShell({ children }: { children: ReactNode }) {
   );
 }
 
+/**
+ * Impede o zoom da página inteira (pinça e toque duplo), inclusive no Safari do iPhone, que ignora
+ * "user-scalable=no". O mapa continua com zoom próprio: o Google Maps trata a pinça por conta dele.
+ */
+function useLockPageZoom() {
+  useEffect(() => {
+    const root = document.documentElement;
+    const previousTouchAction = root.style.touchAction;
+    root.style.touchAction = "pan-x pan-y";
+
+    const block = (event: Event) => event.preventDefault();
+    const options = { passive: false } as const;
+    document.addEventListener("gesturestart", block, options);
+    document.addEventListener("gesturechange", block, options);
+    document.addEventListener("gestureend", block, options);
+    return () => {
+      root.style.touchAction = previousTouchAction;
+      document.removeEventListener("gesturestart", block);
+      document.removeEventListener("gesturechange", block);
+      document.removeEventListener("gestureend", block);
+    };
+  }, []);
+}
+
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
   const router = useRouter();
+  useLockPageZoom();
 
   useEffect(() => {
     const { data } = supabase.auth.onAuthStateChange((event) => {

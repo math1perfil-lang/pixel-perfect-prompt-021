@@ -11,6 +11,22 @@ import { clampNearbyRadiusKm, type GooglePlace, type MapSearchArea } from "@/lib
  */
 const RULIS_GOOGLE_MAPS_BROWSER_KEY = "AIzaSyDcARNLjkExHoC7Wu2wppYSEpzfjKBBA-A";
 
+/** Cor de reserva por categoria, usada só se a variável de cor do tema (--cat-*) não existir. */
+const FALLBACK_GROUP_COLOR: Record<string, string> = {
+  natureza: "#3d9a5e",
+  gastronomia: "#e8553d",
+  entretenimento: "#8b6fe0",
+  esporte: "#3b82c4",
+  cultura: "#d4a23a",
+  social: "#d6568f",
+  familia: "#2f9c93",
+};
+
+/** Pontos mais próximos que isto (em pixels da tela) viram um grupo com a contagem. */
+const CLUSTER_PX = 46;
+/** Em zoom igual ou maior que este, nunca agrupa. */
+const NO_CLUSTER_ZOOM = 17;
+
 let mapsLoader: Promise<typeof google.maps> | null = null;
 
 function loadGoogleMaps(): Promise<typeof google.maps> {
@@ -59,6 +75,10 @@ function loadGoogleMaps(): Promise<typeof google.maps> {
   return mapsLoader;
 }
 
+function groupColor(styles: CSSStyleDeclaration, group: string): string {
+  return styles.getPropertyValue(`--cat-${group}`).trim() || FALLBACK_GROUP_COLOR[group] || styles.getPropertyValue("--primary").trim();
+}
+
 /** Browser-only Google Maps renderer. Imported lazily behind <ClientOnly>. */
 export default function ActivityMap({
   items,
@@ -84,6 +104,8 @@ export default function ActivityMap({
   const onAreaChangeRef = useRef(onAreaChange);
   const maxRadiusRef = useRef(maxRadiusKm);
   const [ready, setReady] = useState(false);
+  // Muda sempre que o mapa fica parado: serve para reagrupar os pontos conforme o zoom.
+  const [viewTick, setViewTick] = useState(0);
   const [loadError, setLoadError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -138,12 +160,14 @@ export default function ActivityMap({
           fullscreenControl: false,
           zoomControl: true,
           zoomControlOptions: { position: google.maps.ControlPosition.RIGHT_BOTTOM },
-          gestureHandling: "cooperative",
+          // Um dedo arrasta o mapa; dois dedos (pinça) dão zoom, tudo dentro do quadro do mapa.
+          gestureHandling: "greedy",
           internalUsageAttributionIds: ["gmp_git_agentskills_v1"],
           styles: [{ featureType: "poi", stylers: [{ visibility: "off" }] }],
         });
         mapRef.current = map;
         idleListener = map.addListener("idle", () => {
+          setViewTick((tick) => tick + 1);
           if (areaTimer !== undefined) window.clearTimeout(areaTimer);
           areaTimer = window.setTimeout(emitArea, 600);
         });
@@ -178,11 +202,12 @@ export default function ActivityMap({
       map,
       position: origin,
       title: "Ponto de partida",
+      zIndex: 1,
       icon: {
         path: google.maps.SymbolPath.CIRCLE,
-        fillColor: styles.getPropertyValue("--ink").trim(),
+        fillColor: styles.getPropertyValue("--ink").trim() || "#16161d",
         fillOpacity: 1,
-        strokeColor: styles.getPropertyValue("--card").trim(),
+        strokeColor: styles.getPropertyValue("--card").trim() || "#ffffff",
         strokeWeight: 3,
         scale: 7,
       },
@@ -194,36 +219,90 @@ export default function ActivityMap({
     if (ready) emitArea();
   }, [maxRadiusKm, ready, emitArea]);
 
+  // Pontos: cada um na cor da sua categoria; pontos muito juntos viram um grupo com a contagem.
   useEffect(() => {
     const map = mapRef.current;
     if (!ready || !map) return;
     markersRef.current.forEach((marker) => marker.setMap(null));
     markersRef.current.clear();
-    const styles = getComputedStyle(document.documentElement);
-    const strokeColor = styles.getPropertyValue("--card").trim();
 
+    const styles = getComputedStyle(document.documentElement);
+    const ringColor = styles.getPropertyValue("--card").trim() || "#ffffff";
+    const inkColor = styles.getPropertyValue("--ink").trim() || "#16161d";
+    const zoom = map.getZoom() ?? 12;
+    const projection = map.getProjection();
+    const scale = 2 ** zoom;
+
+    const buckets = new Map<string, GooglePlace[]>();
+    const singles: GooglePlace[] = [];
     for (const item of items) {
-      const color = styles.getPropertyValue(`--cat-${item.group_key}`).trim() || styles.getPropertyValue("--primary").trim();
+      const point = projection && zoom < NO_CLUSTER_ZOOM && item.id !== selectedId ? projection.fromLatLngToPoint(new google.maps.LatLng(item.lat, item.lng)) : null;
+      if (!point) {
+        singles.push(item);
+        continue;
+      }
+      const key = `${Math.floor((point.x * scale) / CLUSTER_PX)}:${Math.floor((point.y * scale) / CLUSTER_PX)}`;
+      const list = buckets.get(key);
+      if (list) list.push(item);
+      else buckets.set(key, [item]);
+    }
+
+    const addPlaceMarker = (item: GooglePlace) => {
+      const selected = item.id === selectedId;
       const marker = new google.maps.Marker({
         map,
         position: { lat: item.lat, lng: item.lng },
         title: item.name,
+        zIndex: selected ? 1000 : 10,
         icon: {
           path: google.maps.SymbolPath.CIRCLE,
-          fillColor: color,
+          fillColor: groupColor(styles, item.group_key),
           fillOpacity: 1,
-          strokeColor,
-          strokeWeight: item.id === selectedId ? 4 : 3,
-          scale: item.id === selectedId ? 11 : 8,
+          strokeColor: ringColor,
+          strokeWeight: selected ? 4 : 3,
+          scale: selected ? 11 : 8,
         },
       });
       marker.addListener("click", () => onSelectRef.current?.(item.id));
       markersRef.current.set(item.id, marker);
-    }
-  }, [items, selectedId, ready]);
+    };
+
+    for (const item of singles) addPlaceMarker(item);
+
+    buckets.forEach((list, key) => {
+      const [first] = list;
+      if (list.length === 1 && first) {
+        addPlaceMarker(first);
+        return;
+      }
+      const lat = list.reduce((sum, item) => sum + item.lat, 0) / list.length;
+      const lng = list.reduce((sum, item) => sum + item.lng, 0) / list.length;
+      const sameGroup = list.every((item) => item.group_key === list[0]?.group_key);
+      const marker = new google.maps.Marker({
+        map,
+        position: { lat, lng },
+        title: `${list.length} lugares aqui — toque para ampliar`,
+        zIndex: 20,
+        label: { text: String(list.length), color: "#ffffff", fontSize: "13px", fontWeight: "700" },
+        icon: {
+          path: google.maps.SymbolPath.CIRCLE,
+          fillColor: sameGroup && list[0] ? groupColor(styles, list[0].group_key) : inkColor,
+          fillOpacity: 1,
+          strokeColor: ringColor,
+          strokeWeight: 3,
+          scale: 16,
+        },
+      });
+      marker.addListener("click", () => {
+        map.panTo({ lat, lng });
+        map.setZoom(Math.min(zoom + 2, 19));
+      });
+      markersRef.current.set(`cluster:${key}`, marker);
+    });
+  }, [items, selectedId, ready, viewTick]);
 
   return (
-    <div className="relative size-full">
+    <div className="relative size-full" style={{ touchAction: "none" }}>
       <div ref={el} className="size-full" role="application" aria-label="Mapa de lugares reais do Google" />
       {loadError && (
         <div className="absolute inset-x-4 top-4 z-10 rounded-2xl bg-card p-4 text-center text-sm shadow-float" role="alert">
