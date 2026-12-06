@@ -119,7 +119,7 @@ export const searchGooglePlaces = createServerFn({ method: "POST" })
         address: place.formattedAddress ?? null,
         lat: place.location.latitude,
         lng: place.location.longitude,
-        group_key: groupForPlaceTypes(place.primaryType, types),
+        group_key: groupForPlaceTypes(place.primaryType, types, data.groups),
         types,
         rating: place.rating ?? null,
         ratingCount: place.userRatingCount ?? null,
@@ -128,7 +128,8 @@ export const searchGooglePlaces = createServerFn({ method: "POST" })
         photoName: place.photos?.[0]?.name ?? null,
       };
     });
-    return { places };
+    // With a category filter on, only places that genuinely belong to a chosen category are returned.
+    return { places: data.groups.length > 0 ? places.filter((place) => data.groups.includes(place.group_key)) : places };
   });
 
 /* ------------------------------------------------------------------ */
