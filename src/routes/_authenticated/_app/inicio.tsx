@@ -81,13 +81,13 @@ function Home() {
         </h1>
         <svg
           aria-hidden="true"
-          viewBox="0 0 40 36"
+          viewBox="0 0 40 40"
           fill="none"
-          className="pointer-events-none absolute -top-2 right-0 size-10 text-primary"
+          className="pointer-events-none absolute -top-6 right-6 size-12 text-primary"
         >
-          <path d="M8 14L12 4" stroke="currentColor" strokeWidth="3.2" strokeLinecap="round" />
-          <path d="M16 18L26 10" stroke="currentColor" strokeWidth="3.2" strokeLinecap="round" />
-          <path d="M20 26L33 23" stroke="currentColor" strokeWidth="3.2" strokeLinecap="round" />
+          <path d="M11 23L16 5" stroke="currentColor" strokeWidth="3.5" strokeLinecap="round" />
+          <path d="M20 29L34 17" stroke="currentColor" strokeWidth="3.5" strokeLinecap="round" />
+          <path d="M25 36L39 31" stroke="currentColor" strokeWidth="3.5" strokeLinecap="round" />
         </svg>
       </div>
       <div className="mt-3">

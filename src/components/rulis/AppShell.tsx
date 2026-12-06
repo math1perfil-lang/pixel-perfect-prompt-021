@@ -58,9 +58,11 @@ export function AppShell({ children }: { children: ReactNode }) {
 
   return (
     <div className="relative min-h-dvh overflow-x-clip bg-background bg-canvas">
-      {/* Top-right ambient coral/peach watermark extending behind the status bar */}
-      <div aria-hidden="true" className="pointer-events-none absolute -top-24 -right-20 z-0 size-72 rounded-full bg-peach/55 lg:hidden" />
-      <div aria-hidden="true" className="pointer-events-none absolute -top-14 -right-10 z-0 size-52 rounded-full bg-primary/15 lg:hidden" />
+      {/* Uma única curva pêssego, estendida sob a área do status no app instalado. */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute -right-[15.375rem] -top-[14.75rem] z-0 size-[25.5rem] rounded-full bg-peach lg:hidden"
+      />
 
       {/* Desktop sidebar */}
       <aside className="fixed inset-y-0 left-0 z-30 hidden w-64 flex-col border-r border-border/60 bg-background/70 px-4 py-6 backdrop-blur-xl lg:flex">
