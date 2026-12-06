@@ -73,9 +73,34 @@ export type GooglePlace = {
   ratingCount: number | null;
   mapsUrl: string | null;
   priceLevel: number | null;
+  /** Resource name of the first Google photo (places/…/photos/…), used for the thumbnail. */
+  photoName: string | null;
 };
 
 export type MapSearchArea = {
   center: LatLng;
   viewportRadiusKm: number;
+};
+
+/** Everything the in-app place profile shows, as provided by Google Places. */
+export type PlaceDetails = {
+  id: string;
+  name: string;
+  typeLabel: string | null;
+  group_key: GroupKey;
+  address: string | null;
+  lat: number | null;
+  lng: number | null;
+  rating: number | null;
+  ratingCount: number | null;
+  priceLevel: number | null;
+  summary: string | null;
+  openNow: boolean | null;
+  weekdayHours: string[];
+  phone: string | null;
+  website: string | null;
+  mapsUrl: string | null;
+  features: string[];
+  reviews: { author: string; authorUrl: string | null; rating: number | null; when: string | null; text: string }[];
+  photos: { url: string; credit: string | null; creditUrl: string | null }[];
 };
