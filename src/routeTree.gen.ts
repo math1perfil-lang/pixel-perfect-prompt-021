@@ -31,6 +31,7 @@ import { Route as AuthenticatedAppSocialRouteImport } from './routes/_authentica
 import { Route as AuthenticatedAppSurpresaRouteImport } from './routes/_authenticated/_app/surpresa'
 import { Route as AuthenticatedAppTempoLivreRouteImport } from './routes/_authenticated/_app/tempo-livre'
 import { Route as AuthenticatedAppAtividadeIdRouteImport } from './routes/_authenticated/_app/atividade.$id'
+import { Route as AuthenticatedAppLugarIdRouteImport } from './routes/_authenticated/_app/lugar.$id'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -147,6 +148,11 @@ const AuthenticatedAppAtividadeIdRoute =
     path: '/atividade/$id',
     getParentRoute: () => AuthenticatedAppRouteRoute,
   } as any)
+const AuthenticatedAppLugarIdRoute = AuthenticatedAppLugarIdRouteImport.update({
+  id: '/lugar/$id',
+  path: '/lugar/$id',
+  getParentRoute: () => AuthenticatedAppRouteRoute,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -169,6 +175,7 @@ export interface FileRoutesByFullPath {
   '/surpresa': typeof AuthenticatedAppSurpresaRoute
   '/tempo-livre': typeof AuthenticatedAppTempoLivreRoute
   '/atividade/$id': typeof AuthenticatedAppAtividadeIdRoute
+  '/lugar/$id': typeof AuthenticatedAppLugarIdRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -191,6 +198,7 @@ export interface FileRoutesByTo {
   '/surpresa': typeof AuthenticatedAppSurpresaRoute
   '/tempo-livre': typeof AuthenticatedAppTempoLivreRoute
   '/atividade/$id': typeof AuthenticatedAppAtividadeIdRoute
+  '/lugar/$id': typeof AuthenticatedAppLugarIdRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -216,6 +224,7 @@ export interface FileRoutesById {
   '/_authenticated/_app/surpresa': typeof AuthenticatedAppSurpresaRoute
   '/_authenticated/_app/tempo-livre': typeof AuthenticatedAppTempoLivreRoute
   '/_authenticated/_app/atividade/$id': typeof AuthenticatedAppAtividadeIdRoute
+  '/_authenticated/_app/lugar/$id': typeof AuthenticatedAppLugarIdRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -240,6 +249,7 @@ export interface FileRouteTypes {
     | '/surpresa'
     | '/tempo-livre'
     | '/atividade/$id'
+    | '/lugar/$id'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -262,6 +272,7 @@ export interface FileRouteTypes {
     | '/surpresa'
     | '/tempo-livre'
     | '/atividade/$id'
+    | '/lugar/$id'
   id:
     | '__root__'
     | '/'
@@ -286,6 +297,7 @@ export interface FileRouteTypes {
     | '/_authenticated/_app/surpresa'
     | '/_authenticated/_app/tempo-livre'
     | '/_authenticated/_app/atividade/$id'
+    | '/_authenticated/_app/lugar/$id'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -454,6 +466,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAppAtividadeIdRouteImport
       parentRoute: typeof AuthenticatedAppRouteRoute
     }
+    '/_authenticated/_app/lugar/$id': {
+      id: '/_authenticated/_app/lugar/$id'
+      path: '/lugar/$id'
+      fullPath: '/lugar/$id'
+      preLoaderRoute: typeof AuthenticatedAppLugarIdRouteImport
+      parentRoute: typeof AuthenticatedAppRouteRoute
+    }
   }
 }
 
@@ -471,6 +490,7 @@ interface AuthenticatedAppRouteRouteChildren {
   AuthenticatedAppSurpresaRoute: typeof AuthenticatedAppSurpresaRoute
   AuthenticatedAppTempoLivreRoute: typeof AuthenticatedAppTempoLivreRoute
   AuthenticatedAppAtividadeIdRoute: typeof AuthenticatedAppAtividadeIdRoute
+  AuthenticatedAppLugarIdRoute: typeof AuthenticatedAppLugarIdRoute
 }
 
 const AuthenticatedAppRouteRouteChildren: AuthenticatedAppRouteRouteChildren = {
@@ -487,6 +507,7 @@ const AuthenticatedAppRouteRouteChildren: AuthenticatedAppRouteRouteChildren = {
   AuthenticatedAppSurpresaRoute: AuthenticatedAppSurpresaRoute,
   AuthenticatedAppTempoLivreRoute: AuthenticatedAppTempoLivreRoute,
   AuthenticatedAppAtividadeIdRoute: AuthenticatedAppAtividadeIdRoute,
+  AuthenticatedAppLugarIdRoute: AuthenticatedAppLugarIdRoute,
 }
 
 const AuthenticatedAppRouteRouteWithChildren =
