@@ -16,6 +16,7 @@ import {
   Users,
   BookHeart,
   Clock,
+  type LucideIcon,
 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { isAdminQuery } from "@/lib/queries";
@@ -49,6 +50,26 @@ export function useSignOut() {
   };
 }
 
+/** Um ícone da barra inferior: círculo escuro quando ativo, com o traço laranja logo abaixo. */
+function NavItem({ to, label, icon: Icon }: { to: "/inicio" | "/explorar" | "/agenda" | "/social"; label: string; icon: LucideIcon }) {
+  return (
+    <Link to={to} aria-label={label} className="relative grid place-items-center">
+      {({ isActive }) => (
+        <>
+          <span
+            className={`grid size-11 place-items-center rounded-full transition active:scale-95 ${
+              isActive ? "bg-ink text-ink-foreground shadow-card" : "text-muted-foreground"
+            }`}
+          >
+            <Icon className="size-5" />
+          </span>
+          {isActive && <span className="absolute left-1/2 top-[calc(100%+3px)] h-1 w-6 -translate-x-1/2 rounded-full bg-primary" />}
+        </>
+      )}
+    </Link>
+  );
+}
+
 export function AppShell({ children }: { children: ReactNode }) {
   const { data: isAdmin } = useQuery(isAdminQuery);
   const signOut = useSignOut();
@@ -58,11 +79,23 @@ export function AppShell({ children }: { children: ReactNode }) {
 
   return (
     <div className="relative min-h-dvh overflow-x-clip bg-background bg-canvas">
-      {/* Uma única curva pêssego, estendida sob a área do status no app instalado. */}
-      <div
+      {/* Marca d'água do canto superior direito: uma onda suave em degradê pêssego, estendida sob a área do status. */}
+      <svg
         aria-hidden="true"
-        className="pointer-events-none absolute -right-[15.375rem] -top-[14.75rem] z-0 size-[25.5rem] rounded-full bg-peach lg:hidden"
-      />
+        viewBox="0 0 320 330"
+        fill="none"
+        preserveAspectRatio="xMaxYMin meet"
+        className="pointer-events-none absolute right-0 top-0 z-0 h-auto w-[44vw] max-w-[17rem] lg:hidden"
+      >
+        <defs>
+          <linearGradient id="rulis-wave" x1="320" y1="0" x2="70" y2="300" gradientUnits="userSpaceOnUse">
+            <stop offset="0" stopColor="#ffa07a" stopOpacity="0.75" />
+            <stop offset="0.6" stopColor="#ffbd9c" stopOpacity="0.45" />
+            <stop offset="1" stopColor="#ffd7c2" stopOpacity="0.08" />
+          </linearGradient>
+        </defs>
+        <path d="M96 0 C70 56 104 112 178 148 C246 181 296 236 320 318 L320 0 Z" fill="url(#rulis-wave)" />
+      </svg>
 
       {/* Desktop sidebar */}
       <aside className="fixed inset-y-0 left-0 z-30 hidden w-64 flex-col border-r border-border/60 bg-background/70 px-4 py-6 backdrop-blur-xl lg:flex">
@@ -111,71 +144,32 @@ export function AppShell({ children }: { children: ReactNode }) {
 
       <main className="relative z-10 mx-auto w-full max-w-6xl px-4 pb-32 pt-3 lg:pl-72 lg:pr-8 lg:pb-12 lg:pt-10 xl:max-w-7xl">{children}</main>
 
-      {/* Mobile floating pill nav with centered bottom half-moon cradle under the Coral + button */}
+      {/* Barra flutuante do celular: cinco posições iguais, botão + no centro sobre um pequeno berço que aparece abaixo da barra */}
       <nav
         aria-label="Principal"
-        className="fixed inset-x-0 bottom-4 z-40 mx-auto flex w-[min(340px,calc(100vw-2rem))] items-center justify-between px-4 py-2.5 lg:hidden"
+        className="fixed inset-x-0 bottom-[calc(env(safe-area-inset-bottom,0px)+0.5rem)] z-40 mx-auto h-[3.75rem] w-[min(83vw,23.75rem)] lg:hidden"
       >
-        <svg
+        <div
           aria-hidden="true"
-          viewBox="0 0 340 86"
-          fill="none"
-          preserveAspectRatio="none"
-          className="pointer-events-none absolute inset-x-0 -top-0.5 h-[86px] w-full drop-shadow-[0_14px_30px_oklch(0.205_0.012_285/0.14)]"
-        >
-          <path
-            d="M36 4 H304 A32 32 0 0 1 336 36 A32 32 0 0 1 304 68 H212 C198 68 190 82 170 82 C150 82 142 68 128 68 H36 A32 32 0 0 1 4 36 A32 32 0 0 1 36 4 Z"
-            fill="var(--card)"
-            fillOpacity="0.95"
-          />
-        </svg>
-        {[
-          { to: "/inicio" as const, label: "Início", icon: Home },
-          { to: "/explorar" as const, label: "Explorar", icon: Map },
-        ].map((i) => (
-          <Link key={i.to} to={i.to} aria-label={i.label} className="relative z-10 flex flex-col items-center">
-            {({ isActive }) => (
-              <>
-                <span
-                  className={`grid size-11 place-items-center rounded-full transition active:scale-95 ${
-                    isActive ? "bg-ink text-ink-foreground shadow-card" : "text-muted-foreground"
-                  }`}
-                >
-                  <i.icon className="size-5" />
-                </span>
-                {isActive && <span className="mt-1 h-1 w-6 rounded-full bg-primary" />}
-              </>
-            )}
+          className="absolute left-1/2 top-[3px] size-16 -translate-x-1/2 rounded-full bg-card/95 shadow-[0_14px_30px_oklch(0.205_0.012_285/0.14)]"
+        />
+        <div
+          aria-hidden="true"
+          className="absolute inset-0 rounded-full bg-card/95 shadow-[0_14px_30px_oklch(0.205_0.012_285/0.14)] backdrop-blur-xl"
+        />
+        <div className="relative z-10 grid h-full grid-cols-5 items-center justify-items-center px-2">
+          <NavItem to="/inicio" label="Início" icon={Home} />
+          <NavItem to="/explorar" label="Explorar" icon={Map} />
+          <Link
+            to="/agora"
+            aria-label="RULIS Agora"
+            className="grid size-11 place-items-center rounded-full bg-sunset text-primary-foreground shadow-glow transition active:scale-95"
+          >
+            <Plus className="size-6 stroke-[2.5]" />
           </Link>
-        ))}
-
-        <Link
-          to="/agora"
-          aria-label="RULIS Agora"
-          className="relative z-10 grid size-14 place-items-center rounded-full bg-sunset text-primary-foreground shadow-glow transition active:scale-95"
-        >
-          <Plus className="size-6 stroke-[2.5]" />
-        </Link>
-
-        {[
-          { to: "/agenda" as const, label: "Agenda", icon: CalendarDays },
-          { to: "/social" as const, label: "Social", icon: Users },
-        ].map((i) => (
-          <Link key={i.to} to={i.to} aria-label={i.label} className="relative z-10 flex flex-col items-center">
-            {({ isActive }) => (
-              <>
-                <span
-                  className={`grid size-11 place-items-center rounded-full transition active:scale-95 ${
-                    isActive ? "bg-ink text-ink-foreground shadow-card" : "text-muted-foreground"
-                  }`}
-                >
-                  <i.icon className="size-5" />
-                </span>
-                {isActive && <span className="mt-1 h-1 w-6 rounded-full bg-primary" />}
-              </>
-            )}
-          </Link>
-        ))}
+          <NavItem to="/agenda" label="Agenda" icon={CalendarDays} />
+          <NavItem to="/social" label="Social" icon={Users} />
+        </div>
       </nav>
     </div>
   );

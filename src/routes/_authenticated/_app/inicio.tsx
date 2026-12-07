@@ -147,28 +147,29 @@ function Home() {
           )}
         </div>
         <div className="grid grid-cols-2 gap-4">
-          <Link to="/agora" className="relative flex min-h-40 flex-col justify-between overflow-hidden rounded-[2rem] bg-sunset p-5 text-primary-foreground shadow-glow transition hover:-translate-y-0.5">
+          {/* Títulos sempre em uma linha só; o texto de apoio quebra ao lado da setinha. */}
+          <Link to="/agora" className="relative flex min-h-[7.5rem] flex-col justify-between gap-1 overflow-hidden rounded-[2rem] bg-sunset p-4 text-primary-foreground shadow-glow transition hover:-translate-y-0.5">
             <Star className="size-6" />
-            <div className="flex items-end justify-between gap-2">
-              <div>
-                <p className="font-display text-xl font-extrabold">RULIS Agora</p>
-                <p className="text-sm opacity-90">Tenho um tempinho. E aí?</p>
+            <div className="min-w-0">
+              <p className="whitespace-nowrap font-display text-[1.05rem] font-extrabold leading-tight">RULIS Agora</p>
+              <div className="mt-1 flex items-end justify-between gap-2">
+                <p className="text-sm leading-snug opacity-90">Tenho um tempinho. E aí?</p>
+                <span className="grid size-8 shrink-0 place-items-center rounded-full bg-primary-foreground/20">
+                  <ChevronRight className="size-4" />
+                </span>
               </div>
-              <span className="grid size-8 shrink-0 place-items-center rounded-full bg-primary-foreground/20">
-                <ChevronRight className="size-4" />
-              </span>
             </div>
           </Link>
-          <Link to="/surpresa" className="relative flex min-h-40 flex-col justify-between overflow-hidden rounded-[2rem] bg-lagoon-gradient p-5 text-lagoon-foreground shadow-card transition hover:-translate-y-0.5">
+          <Link to="/surpresa" className="relative flex min-h-[7.5rem] flex-col justify-between gap-1 overflow-hidden rounded-[2rem] bg-lagoon-gradient p-4 text-lagoon-foreground shadow-card transition hover:-translate-y-0.5">
             <Gift className="size-6" />
-            <div className="flex items-end justify-between gap-2">
-              <div>
-                <p className="font-display text-xl font-extrabold">Surpreenda-me</p>
-                <p className="text-sm opacity-90">Deixa que a gente escolhe.</p>
+            <div className="min-w-0">
+              <p className="whitespace-nowrap font-display text-[1.05rem] font-extrabold leading-tight">Surpreenda-me</p>
+              <div className="mt-1 flex items-end justify-between gap-2">
+                <p className="text-sm leading-snug opacity-90">Deixa que a gente escolhe.</p>
+                <span className="grid size-8 shrink-0 place-items-center rounded-full bg-card/70 text-foreground">
+                  <ChevronRight className="size-4" />
+                </span>
               </div>
-              <span className="grid size-8 shrink-0 place-items-center rounded-full bg-card/70 text-foreground">
-                <ChevronRight className="size-4" />
-              </span>
             </div>
           </Link>
           <Link to="/fim-de-semana" className="col-span-2 flex items-center justify-between gap-3 rounded-[2rem] bg-card p-4 shadow-card transition hover:-translate-y-0.5">
