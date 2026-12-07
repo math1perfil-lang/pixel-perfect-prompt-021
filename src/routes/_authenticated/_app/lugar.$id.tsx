@@ -1,13 +1,16 @@
+import { useState } from "react";
 import { createFileRoute, useRouter } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { ArrowLeft, Clock, ExternalLink, Globe, MapPin, Navigation, Phone, Star } from "lucide-react";
+import { ArrowLeft, Clock, ExternalLink, Globe, MapPin, Navigation, Phone, Star, Users } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ErrorBlock, LoadingBlock } from "@/components/rulis/common";
+import { RoleInviteSheet } from "@/components/rulis/RoleInviteSheet";
 import { useOrigin } from "@/hooks/use-origin";
 import { GROUP_DOT, GROUP_LABEL } from "@/lib/constants";
 import { estimateTravelMinutes, haversineKm } from "@/lib/geo";
 import { km } from "@/lib/format";
 import { getPlaceDetails } from "@/lib/google-places.functions";
+import { tribeQuery, useAvatarMap } from "@/lib/tribe";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/_authenticated/_app/lugar/$id")({
@@ -39,6 +42,10 @@ function PlaceProfile() {
   const { id } = Route.useParams();
   const router = useRouter();
   const { origin } = useOrigin();
+  const [inviteOpen, setInviteOpen] = useState(false);
+  const tribe = useQuery(tribeQuery);
+  const members = tribe.data?.members ?? [];
+  const avatars = useAvatarMap(members.map((m) => m.avatar_url));
 
   const place = useQuery({
     queryKey: ["place-details", id],
@@ -145,6 +152,9 @@ function PlaceProfile() {
             </a>
           </Button>
         )}
+        <Button variant="soft" size="sm" onClick={() => setInviteOpen(true)}>
+          <Users /> Chamar alguém da tribo
+        </Button>
         {p.website && (
           <Button asChild variant="soft" size="sm">
             <a href={p.website} target="_blank" rel="noreferrer">
@@ -249,6 +259,14 @@ function PlaceProfile() {
           </>
         )}
       </p>
+
+      <RoleInviteSheet
+        open={inviteOpen}
+        onOpenChange={setInviteOpen}
+        members={members}
+        avatars={avatars}
+        place={{ id: p.id, name: p.name, address: p.address, group: p.group_key, mapsUrl: p.mapsUrl }}
+      />
     </div>
   );
 }
