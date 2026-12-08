@@ -3,7 +3,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowRight, Calendar, CalendarClock, ChevronRight, Clock, Gift, Radar, Sparkles, Star, Sun } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import intervalNight from "@/assets/interval-night.jpg";
+import intervalSunset from "@/assets/interval-sunset.jpg.asset.json";
 import { ActivityCard } from "@/components/rulis/ActivityCard";
 import { EmptyState, ErrorBlock, HScroll, LoadingBlock, Section } from "@/components/rulis/common";
 import { OriginControl, WeatherChip } from "@/components/rulis/WeatherAndOrigin";
@@ -102,7 +102,7 @@ function Home() {
       <div className="mt-6 grid gap-4 md:grid-cols-[1.3fr_1fr]">
         <div className="relative overflow-hidden rounded-[2rem] bg-ink bg-interval p-6 text-ink-foreground shadow-float animate-rise">
           <img
-            src={intervalNight}
+            src={intervalSunset.url}
             alt=""
             aria-hidden="true"
             loading="eager"
