@@ -74,22 +74,26 @@ function Home() {
       <div className="mb-6 flex flex-wrap items-center gap-2">
         <WeatherChip />
       </div>
-      <div className="relative pr-12">
-        <h1 className="text-[2.1rem] font-extrabold leading-tight md:text-5xl animate-rise">
+      <h1 className="text-[2.1rem] font-extrabold leading-tight md:text-5xl animate-rise">
+        {/*
+          Os três tracinhos ficam colados ao fim do nome, medidos em "em" (proporcionais à letra):
+          afastados cerca de 0,8 do tamanho da fonte, com 1,15 de lado, subindo um pouco acima da linha.
+        */}
+        <span className="relative inline-block">
           {greeting(now)}, {first}.
-          <span className="block text-muted-foreground">Qual seu próximo rolê?</span>
-        </h1>
-        <svg
-          aria-hidden="true"
-          viewBox="0 0 40 40"
-          fill="none"
-          className="pointer-events-none absolute -top-6 right-6 size-12 text-primary"
-        >
-          <path d="M11 23L16 5" stroke="currentColor" strokeWidth="3.5" strokeLinecap="round" />
-          <path d="M20 29L34 17" stroke="currentColor" strokeWidth="3.5" strokeLinecap="round" />
-          <path d="M25 36L39 31" stroke="currentColor" strokeWidth="3.5" strokeLinecap="round" />
-        </svg>
-      </div>
+          <svg
+            aria-hidden="true"
+            viewBox="0 0 100 100"
+            fill="none"
+            className="pointer-events-none absolute -top-[0.25em] left-full ml-[0.8em] size-[1.15em]"
+          >
+            <path d="M24 4 L3 54" stroke="#ee5c42" strokeWidth="9" strokeLinecap="round" />
+            <path d="M33 67 L71 29" stroke="#f0724f" strokeWidth="9" strokeLinecap="round" />
+            <path d="M43 95 L95 81" stroke="#f4965f" strokeWidth="9" strokeLinecap="round" />
+          </svg>
+        </span>
+        <span className="block text-muted-foreground">Qual seu próximo rolê?</span>
+      </h1>
       <div className="mt-3">
         <OriginControl />
       </div>
