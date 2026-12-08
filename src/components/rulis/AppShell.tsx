@@ -145,21 +145,16 @@ export function AppShell({ children }: { children: ReactNode }) {
       <main className="relative z-10 mx-auto w-full max-w-6xl px-4 pb-32 pt-3 lg:pl-72 lg:pr-8 lg:pb-12 lg:pt-10 xl:max-w-7xl">{children}</main>
 
       {/*
-        Barra flutuante do celular. O formato é uma peça só: pílula com uma curva circular no meio
-        (a "meia-lua"), que sobe e desce um pouco em volta do botão +. Os três pedaços (esquerda, centro e direita)
-        têm a mesma cor e uma única sombra, aplicada ao conjunto, então não aparece emenda nem sombra separada.
+        Barra flutuante do celular: uma única base, com topo reto e curva apenas inferior.
+        O contorno contínuo evita emendas entre o centro e as laterais.
       */}
       <nav
         aria-label="Principal"
         className="fixed inset-x-0 bottom-[calc(env(safe-area-inset-bottom,0px)+0.5rem)] z-40 mx-auto h-[3.75rem] w-[min(83vw,23.75rem)] lg:hidden"
       >
-        <div aria-hidden="true" className="absolute inset-0 flex items-center drop-shadow-[0_14px_22px_rgba(60,30,20,0.12)]">
-          <div className="h-[60px] flex-1 rounded-l-full bg-card" />
-          <svg viewBox="0 0 112 73" preserveAspectRatio="none" className="-mx-px h-[73px] w-[114px] shrink-0 fill-card">
-            <path d="M0 6.5 H25 Q35.2 6.5 42.3 2.67 A36.5 36.5 0 0 1 69.7 2.67 Q76.8 6.5 87 6.5 H112 V66.5 H87 Q76.8 66.5 69.7 70.33 A36.5 36.5 0 0 1 42.3 70.33 Q35.2 66.5 25 66.5 H0 Z" />
-          </svg>
-          <div className="h-[60px] flex-1 rounded-r-full bg-card" />
-        </div>
+        <svg aria-hidden="true" viewBox="0 0 380 67" preserveAspectRatio="none" className="pointer-events-none absolute inset-x-0 top-0 h-[67px] w-full fill-card drop-shadow-[0_14px_22px_rgba(60,30,20,0.12)]">
+          <path d="M30 0 H350 A30 30 0 0 1 350 60 H228 C212 60 210 67 190 67 C170 67 168 60 152 60 H30 A30 30 0 0 1 30 0 Z" />
+        </svg>
         <div className="relative z-10 grid h-full grid-cols-5 items-center justify-items-center px-2">
           <NavItem to="/inicio" label="Início" icon={Home} />
           <NavItem to="/explorar" label="Explorar" icon={Map} />

@@ -41,6 +41,8 @@ export const Route = createFileRoute("/_authenticated/_app/social")({
       { name: "description", content: "Conecte-se com seus amigos, veja quando vocês estão livres e chame a tribo pra um rolê." },
       { property: "og:title", content: "Minha tribo — RULIS" },
       { property: "og:description", content: "Conecte-se com seus amigos, veja quando vocês estão livres e chame a tribo pra um rolê." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
     ],
   }),
   component: Social,
@@ -50,7 +52,7 @@ export const Route = createFileRoute("/_authenticated/_app/social")({
 /* Peças                                                               */
 /* ------------------------------------------------------------------ */
 
-function Avatar({ name, url, color = "#f26b4f", size = 44 }: { name: string | null; url?: string; color?: string; size?: number }) {
+function Avatar({ name, url, color = "#f26b4f", size = 44 }: { name: string | null; url?: string | undefined; color?: string; size?: number }) {
   return (
     <span className="grid shrink-0 place-items-center overflow-hidden rounded-full text-sm font-bold" style={{ width: size, height: size, background: `${color}26`, color }}>
       {url ? <img src={url} alt="" className="size-full object-cover" referrerPolicy="no-referrer" /> : initials(name)}

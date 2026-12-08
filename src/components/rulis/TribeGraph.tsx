@@ -6,7 +6,7 @@ type Props = {
   members: TribeMember[];
   /** Pares de membros que também são conectados entre si. */
   edges: [string, string][];
-  suggestions?: TribeSuggestion[];
+  suggestions?: TribeSuggestion[] | undefined;
   avatars: Record<string, string>;
   selectedId: string | null;
   /** Quando definido, esmaece quem não é dessa categoria. */
@@ -56,7 +56,7 @@ function layout(members: TribeMember[]): Placed[] {
   return placed;
 }
 
-function Face({ id, x, y, r, name, url, color, dim }: { id: string; x: number; y: number; r: number; name: string | null; url?: string; color: string; dim?: boolean }) {
+function Face({ id, x, y, r, name, url, color, dim }: { id: string; x: number; y: number; r: number; name: string | null; url?: string | undefined; color: string; dim?: boolean }) {
   const clip = `clip-${id}`;
   return (
     <g opacity={dim ? 0.3 : 1} style={{ transition: "opacity 200ms" }}>
