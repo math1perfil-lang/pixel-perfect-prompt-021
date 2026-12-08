@@ -1,7 +1,7 @@
 import { useMemo } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useQuery } from "@tanstack/react-query";
-import { ArrowRight, Calendar, CalendarClock, ChevronRight, Clock, Gift, Radar, Sparkles, Star, Sun } from "lucide-react";
+import { queryOptions, useQuery } from "@tanstack/react-query";
+import { ArrowRight, Calendar, CalendarClock, CalendarDays, ChevronRight, Clock, Gift, Radar, Sparkles, Star, Sun } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import intervalSunset from "@/assets/interval-sunset.jpg.asset.json";
 import { ActivityCard } from "@/components/rulis/ActivityCard";
@@ -9,6 +9,7 @@ import { EmptyState, ErrorBlock, HScroll, LoadingBlock, Section } from "@/compon
 import { OriginControl, WeatherChip } from "@/components/rulis/WeatherAndOrigin";
 import { useRecoBase, type ScoredActivity } from "@/hooks/use-reco";
 import { useFreeWindows } from "@/hooks/use-freetime";
+import { supabase } from "@/integrations/supabase/client";
 import { eventsQuery, profileQuery } from "@/lib/queries";
 import { outsideTheBox } from "@/lib/recommend";
 import { dateLabel } from "@/lib/format";
@@ -25,6 +26,43 @@ export const Route = createFileRoute("/_authenticated/_app/inicio")({
   }),
   component: Home,
 });
+
+/**
+ * O próximo rolê da pessoa: o mais próximo na agenda que ainda não terminou.
+ * Entram os que ela agendou e os de convites aceitos (dela ou de um amigo), que viram evento de lazer na agenda.
+ */
+const nextRoleQuery = queryOptions({
+  queryKey: ["calendar", "next-role"],
+  queryFn: async () => {
+    const { data, error } = await supabase
+      .from("user_calendar_events")
+      .select("id,title,starts_at,ends_at,notes")
+      .eq("kind", "leisure")
+      .is("deleted_at", null)
+      .gte("ends_at", new Date().toISOString())
+      .order("starts_at", { ascending: true })
+      .limit(1)
+      .maybeSingle();
+    if (error) throw error;
+    return data;
+  },
+  staleTime: 15_000,
+  refetchInterval: 5 * 60_000,
+});
+
+function startOfDay(date: Date): number {
+  return new Date(date.getFullYear(), date.getMonth(), date.getDate()).getTime();
+}
+
+/** "Agora", "Hoje · 22h", "Amanhã · 19h" ou "qui., 10 de dez. · 19h". */
+function roleWhen(startsAt: string, endsAt: string, now: Date): string {
+  const start = new Date(startsAt);
+  const end = new Date(endsAt);
+  if (start <= now && now < end) return "Acontecendo agora";
+  const days = Math.round((startOfDay(start) - startOfDay(now)) / 86_400_000);
+  const day = days === 0 ? "Hoje" : days === 1 ? "Amanhã" : dateLabel(start, { weekday: "short", day: "numeric", month: "short" });
+  return `${day} · ${hhmm(start)}`;
+}
 
 function Rail({ items, start }: { items: ScoredActivity[]; start?: Date }) {
   return (
@@ -48,9 +86,11 @@ function Home() {
   const reco = useRecoBase();
   const free = useFreeWindows(7);
   const events = useQuery(eventsQuery);
+  const nextRole = useQuery(nextRoleQuery).data ?? null;
   const now = new Date();
   const next = free.windows[0];
   const first = profile?.full_name?.split(" ")[0] ?? "";
+  const companion = nextRole?.notes?.startsWith("Rolê com ") ? nextRole.notes : null;
 
   const sections = useMemo(() => {
     if (!reco.ctx) return null;
@@ -92,8 +132,30 @@ function Home() {
             <path d="M43 95 L95 81" stroke="#f4965f" strokeWidth="9" strokeLinecap="round" />
           </svg>
         </span>
-        <span className="block text-muted-foreground">Qual seu próximo rolê?</span>
+        {/* Sem rolê marcado, a pergunta continua aqui. */}
+        {!nextRole && <span className="block text-muted-foreground">Qual seu próximo rolê?</span>}
       </h1>
+
+      {/* Com rolê marcado, a pergunta dá lugar ao próximo rolê, com um atalho discreto para a agenda. */}
+      {nextRole && (
+        <div className="mt-1 flex items-start justify-between gap-3 animate-rise">
+          <div className="min-w-0">
+            <p className="line-clamp-2 text-[1.55rem] font-extrabold leading-tight text-muted-foreground md:text-4xl">{nextRole.title}</p>
+            <p className="mt-1 text-sm font-semibold text-primary">
+              {roleWhen(nextRole.starts_at, nextRole.ends_at, now)}
+              {companion && <span className="font-medium text-muted-foreground"> · {companion}</span>}
+            </p>
+          </div>
+          <Link
+            to="/agenda"
+            aria-label="Abrir a agenda"
+            className="mt-1.5 grid size-10 shrink-0 place-items-center rounded-full bg-card text-foreground shadow-card transition hover:-translate-y-0.5 active:scale-95"
+          >
+            <CalendarDays className="size-[1.1rem]" />
+          </Link>
+        </div>
+      )}
+
       <div className="mt-3">
         <OriginControl />
       </div>
