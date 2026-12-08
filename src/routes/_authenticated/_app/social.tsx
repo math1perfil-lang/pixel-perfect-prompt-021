@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Check, Clock, Eye, EyeOff, Loader2, Search, Send, Sparkles, UserPlus, Users, X } from "lucide-react";
 import { toast } from "sonner";
@@ -494,7 +494,18 @@ function Social() {
                     <Button size="sm" variant="hero" disabled={busy} onClick={() => act(() => rpc("respond_role_invite", { _id: i.id, _status: "accepted" }), "Fechado! Entrou na sua agenda.")}>Bora!</Button>
                     {i.status === "pending" && <Button size="sm" variant="soft" disabled={busy} onClick={() => act(() => rpc("respond_role_invite", { _id: i.id, _status: "maybe" }), "Marcado como talvez")}>Talvez</Button>}
                     <Button size="sm" variant="ghost" disabled={busy} onClick={() => act(() => rpc("respond_role_invite", { _id: i.id, _status: "declined" }), "Convite recusado")}>Não dá</Button>
-                    {i.maps_url && <Button asChild size="sm" variant="outline"><a href={i.maps_url} target="_blank" rel="noreferrer">Ver no mapa</a></Button>}
+                    {/* O convidado vê o perfil do estabelecimento dentro do app; sem o lugar do Google, cai no mapa. */}
+                    {i.place_id ? (
+                      <Button asChild size="sm" variant="outline">
+                        <Link to={"/lugar/$id" as never} params={{ id: i.place_id } as never}>Ver perfil</Link>
+                      </Button>
+                    ) : (
+                      i.maps_url && (
+                        <Button asChild size="sm" variant="outline">
+                          <a href={i.maps_url} target="_blank" rel="noreferrer">Ver no mapa</a>
+                        </Button>
+                      )
+                    )}
                   </div>
                 </div>
               ))}
