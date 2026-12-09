@@ -1,11 +1,12 @@
 import { useMemo } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { queryOptions, useQuery } from "@tanstack/react-query";
-import { ArrowRight, Calendar, CalendarClock, CalendarDays, ChevronRight, Clock, Gift, Radar, Sparkles, Star, Sun } from "lucide-react";
+import { ArrowRight, Calendar, CalendarClock, CalendarDays, ChevronRight, Clock, Gift, Radar, Star, Sun } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import intervalSunset from "@/assets/interval-sunset.jpg.asset.json";
 import { ActivityCard } from "@/components/rulis/ActivityCard";
 import { EmptyState, ErrorBlock, HScroll, LoadingBlock, Section } from "@/components/rulis/common";
+import { NowSuggestions } from "@/components/rulis/NowSuggestions";
 import { OriginControl, WeatherChip } from "@/components/rulis/WeatherAndOrigin";
 import { useRecoBase, type ScoredActivity } from "@/hooks/use-reco";
 import { useFreeWindows } from "@/hooks/use-freetime";
@@ -278,15 +279,12 @@ function Home() {
       </div>
 
       <div className="mt-10">
-        {reco.isLoading ? (
-          <LoadingBlock label="Procurando coisas boas por perto…" />
-        ) : reco.error ? (
+        {/* Sugestão do momento (café da manhã, almoço, café da tarde, jantar ou bares). Ocupa o lugar do antigo "Nada dentro do seu raio e orçamento". */}
+        <NowSuggestions />
+
+        {reco.error ? (
           <ErrorBlock error={reco.error} />
-        ) : sections && sections.all.length === 0 ? (
-          <EmptyState icon={<Sparkles className="size-5" />} title="Nada dentro do seu raio e orçamento">
-            Tente aumentar a distância ou o orçamento no seu perfil.
-          </EmptyState>
-        ) : sections ? (
+        ) : sections && sections.all.length > 0 ? (
           <>
             {next && sections.fitsNext.length > 0 && (
               <Section title="Ideias para o seu próximo intervalo" subtitle={`Cabe em ${minutesToLabel(next.minutes)}, contando ida e volta.`}>
