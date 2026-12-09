@@ -27,41 +27,44 @@ export const Route = createFileRoute("/_authenticated/_app/inicio")({
   component: Home,
 });
 
-/**
- * O próximo rolê da pessoa: o mais próximo na agenda que ainda não terminou.
- * Entram os que ela agendou e os de convites aceitos (dela ou de um amigo), que viram evento de lazer na agenda.
- */
-const nextRoleQuery = queryOptions({
-  queryKey: ["calendar", "next-role"],
-  queryFn: async () => {
-    const { data, error } = await supabase
-      .from("user_calendar_events")
-      .select("id,title,starts_at,ends_at,notes")
-      .eq("kind", "leisure")
-      .is("deleted_at", null)
-      .gte("ends_at", new Date().toISOString())
-      .order("starts_at", { ascending: true })
-      .limit(1)
-      .maybeSingle();
-    if (error) throw error;
-    return data;
-  },
-  staleTime: 15_000,
-  refetchInterval: 5 * 60_000,
-});
-
-function startOfDay(date: Date): number {
-  return new Date(date.getFullYear(), date.getMonth(), date.getDate()).getTime();
+function localDayKey(date: Date): string {
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
 }
 
-/** "Agora", "Hoje · 22h", "Amanhã · 19h" ou "qui., 10 de dez. · 19h". */
-function roleWhen(startsAt: string, endsAt: string, now: Date): string {
-  const start = new Date(startsAt);
-  const end = new Date(endsAt);
-  if (start <= now && now < end) return "Acontecendo agora";
-  const days = Math.round((startOfDay(start) - startOfDay(now)) / 86_400_000);
-  const day = days === 0 ? "Hoje" : days === 1 ? "Amanhã" : dateLabel(start, { weekday: "short", day: "numeric", month: "short" });
-  return `${day} · ${hhmm(start)}`;
+/**
+ * O rolê de hoje mais próximo: o primeiro que ainda não terminou e começa antes do fim do dia.
+ * Só vale no dia dele; com vários no mesmo dia, mostra um de cada vez (o mais próximo).
+ * Entram os que a pessoa agendou e os de convites aceitos (por ela ou pelo amigo), que viram evento de lazer na agenda.
+ */
+function todayRoleQuery(dayKey: string) {
+  return queryOptions({
+    queryKey: ["calendar", "today-role", dayKey],
+    queryFn: async () => {
+      const now = new Date();
+      const endOfDay = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
+      const { data, error } = await supabase
+        .from("user_calendar_events")
+        .select("id,title,starts_at,ends_at,notes")
+        .eq("kind", "leisure")
+        .is("deleted_at", null)
+        .gte("ends_at", now.toISOString())
+        .lt("starts_at", endOfDay.toISOString())
+        .order("starts_at", { ascending: true })
+        .limit(1)
+        .maybeSingle();
+      if (error) throw error;
+      return data;
+    },
+    staleTime: 15_000,
+    refetchInterval: 5 * 60_000,
+  });
+}
+
+/** Nome enxuto do lugar: só o que vem antes do primeiro " - " ou vírgula. */
+function shortPlaceName(title: string): string {
+  const first = title.split(/\s[-–—]\s|,/)[0]?.trim();
+  return first ? first : title;
 }
 
 function Rail({ items, start }: { items: ScoredActivity[]; start?: Date }) {
@@ -86,11 +89,12 @@ function Home() {
   const reco = useRecoBase();
   const free = useFreeWindows(7);
   const events = useQuery(eventsQuery);
-  const nextRole = useQuery(nextRoleQuery).data ?? null;
   const now = new Date();
+  const todayRole = useQuery(todayRoleQuery(localDayKey(now))).data ?? null;
   const next = free.windows[0];
   const first = profile?.full_name?.split(" ")[0] ?? "";
-  const companion = nextRole?.notes?.startsWith("Rolê com ") ? nextRole.notes : null;
+  const ongoing = todayRole ? new Date(todayRole.starts_at) <= now : false;
+  const companion = todayRole?.notes?.startsWith("Rolê com ") ? todayRole.notes.replace(/^Rolê com /, "com ") : null;
 
   const sections = useMemo(() => {
     if (!reco.ctx) return null;
@@ -132,33 +136,36 @@ function Home() {
             <path d="M43 95 L95 81" stroke="#f4965f" strokeWidth="9" strokeLinecap="round" />
           </svg>
         </span>
-        {/* Sem rolê marcado, a pergunta continua aqui. */}
-        {!nextRole && <span className="block text-muted-foreground">Qual seu próximo rolê?</span>}
+        {/* Sem rolê hoje, a pergunta continua aqui. */}
+        {!todayRole && <span className="block text-muted-foreground">Qual seu próximo rolê?</span>}
       </h1>
 
-      {/* Com rolê marcado, a pergunta dá lugar ao próximo rolê, com um atalho discreto para a agenda. */}
-      {nextRole && (
-        <div className="mt-1 flex items-start justify-between gap-3 animate-rise">
+      {/* Com rolê hoje, o nome do lugar (enxuto) e a hora entram no lugar da pergunta, com atalho discreto para a agenda. */}
+      {todayRole && (
+        <div className="mt-1 flex items-center justify-between gap-3 animate-rise">
           <div className="min-w-0">
-            <p className="line-clamp-2 text-[1.55rem] font-extrabold leading-tight text-muted-foreground md:text-4xl">{nextRole.title}</p>
-            <p className="mt-1 text-sm font-semibold text-primary">
-              {roleWhen(nextRole.starts_at, nextRole.ends_at, now)}
-              {companion && <span className="font-medium text-muted-foreground"> · {companion}</span>}
+            <p className="truncate text-[1.4rem] font-normal leading-tight text-muted-foreground md:text-3xl">{shortPlaceName(todayRole.title)}</p>
+            <p className="mt-0.5 text-sm text-muted-foreground">
+              <span className="font-medium text-primary">{ongoing ? "Agora" : hhmm(new Date(todayRole.starts_at))}</span>
+              {companion && <span> · {companion}</span>}
             </p>
           </div>
           <Link
             to="/agenda"
             aria-label="Abrir a agenda"
-            className="mt-1.5 grid size-10 shrink-0 place-items-center rounded-full bg-card text-foreground shadow-card transition hover:-translate-y-0.5 active:scale-95"
+            className="grid size-9 shrink-0 place-items-center rounded-full bg-card text-muted-foreground shadow-card transition hover:-translate-y-0.5 hover:text-foreground active:scale-95"
           >
-            <CalendarDays className="size-[1.1rem]" />
+            <CalendarDays className="size-4" />
           </Link>
         </div>
       )}
 
-      <div className="mt-3">
-        <OriginControl />
-      </div>
+      {/* "Distâncias a partir de…" e "usar minha localização" só aparecem sem rolê marcado para hoje. */}
+      {!todayRole && (
+        <div className="mt-3">
+          <OriginControl />
+        </div>
+      )}
 
       {/* Next free time */}
       <div className="mt-6 grid gap-4 md:grid-cols-[1.3fr_1fr]">
