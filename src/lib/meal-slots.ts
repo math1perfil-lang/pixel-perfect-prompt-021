@@ -11,14 +11,15 @@
  */
 export type MealSlotKey = "breakfast" | "lunch" | "afternoon" | "dinner" | "nightlife";
 
-export type MealSlot = { key: MealSlotKey; title: string; subtitle: string };
+/** O título é uma pergunta curta e não há subtítulo. */
+export type MealSlot = { key: MealSlotKey; title: string };
 
 const SLOTS: Record<MealSlotKey, MealSlot> = {
-  breakfast: { key: "breakfast", title: "Café da manhã por perto", subtitle: "Cafeterias e padarias para começar bem o dia." },
-  lunch: { key: "lunch", title: "Hora do almoço", subtitle: "Restaurantes perto de você." },
-  afternoon: { key: "afternoon", title: "Café da tarde", subtitle: "Cafeterias e padarias para a pausa da tarde." },
-  dinner: { key: "dinner", title: "Jantar por perto", subtitle: "Restaurantes para a noite." },
-  nightlife: { key: "nightlife", title: "Bares e baladas", subtitle: "Para a noite, de quarta a sábado." },
+  breakfast: { key: "breakfast", title: "Bora tomar um café?" },
+  lunch: { key: "lunch", title: "Bora almoçar?" },
+  afternoon: { key: "afternoon", title: "Bora de café da tarde?" },
+  dinner: { key: "dinner", title: "Bora jantar?" },
+  nightlife: { key: "nightlife", title: "Bora curtir a noite?" },
 };
 
 const WEDNESDAY = 3;
