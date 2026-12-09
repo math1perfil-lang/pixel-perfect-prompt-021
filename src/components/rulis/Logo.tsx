@@ -1,13 +1,16 @@
 import { cn } from "@/lib/utils";
+import logoAsset from "@/assets/rulis-logo.png.asset.json";
 
 export function Logo({ className, mark = false }: { className?: string; mark?: boolean }) {
   return (
-    <span className={cn("inline-flex items-center gap-2.5 font-display font-medium tracking-tight text-foreground", className)}>
-      <span className="relative inline-flex h-7 w-10 items-center" aria-hidden="true">
-        <span className="size-6 rounded-full bg-ink" />
-        <span className="-ml-2.5 size-6 rounded-full border-[3.5px] border-primary bg-transparent" />
-      </span>
-      {!mark && <span className="text-xl font-medium leading-none tracking-[-0.03em]">rulis</span>}
+    <span className={cn("inline-flex h-7 shrink-0 items-center", mark ? "w-7" : "w-[83.40625px]", className)}>
+      <img
+        src={mark ? "/favicon.png" : logoAsset.url}
+        alt="RULIS"
+        width={mark ? 28 : 83.40625}
+        height={28}
+        className="h-full w-full object-contain"
+      />
     </span>
   );
 }

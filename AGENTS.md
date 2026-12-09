@@ -28,3 +28,5 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+- Render the shared logo from its transparent asset at stable dimensions, with a matching local favicon; this keeps the supplied artwork consistent across headers.
