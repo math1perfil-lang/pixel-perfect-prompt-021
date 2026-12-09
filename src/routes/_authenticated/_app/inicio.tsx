@@ -67,6 +67,19 @@ function shortPlaceName(title: string): string {
   return first ? first : title;
 }
 
+function startOfDay(date: Date): number {
+  return new Date(date.getFullYear(), date.getMonth(), date.getDate()).getTime();
+}
+
+/** "Hoje", "Amanhã" ou o dia da semana ("Sexta") para qualquer outro dia. */
+function roleDay(start: Date, now: Date): string {
+  const days = Math.round((startOfDay(start) - startOfDay(now)) / 86_400_000);
+  if (days === 0) return "Hoje";
+  if (days === 1) return "Amanhã";
+  const weekday = start.toLocaleDateString("pt-BR", { weekday: "long" }).split("-")[0] ?? "";
+  return weekday.charAt(0).toUpperCase() + weekday.slice(1);
+}
+
 function Rail({ items, start }: { items: ScoredActivity[]; start?: Date }) {
   return (
     <HScroll>
@@ -93,7 +106,8 @@ function Home() {
   const todayRole = useQuery(todayRoleQuery(localDayKey(now))).data ?? null;
   const next = free.windows[0];
   const first = profile?.full_name?.split(" ")[0] ?? "";
-  const ongoing = todayRole ? new Date(todayRole.starts_at) <= now : false;
+  const roleStart = todayRole ? new Date(todayRole.starts_at) : null;
+  const ongoing = roleStart ? roleStart <= now : false;
   const companion = todayRole?.notes?.startsWith("Rolê com ") ? todayRole.notes.replace(/^Rolê com /, "com ") : null;
 
   const sections = useMemo(() => {
@@ -140,13 +154,13 @@ function Home() {
         {!todayRole && <span className="block text-muted-foreground">Qual seu próximo rolê?</span>}
       </h1>
 
-      {/* Com rolê hoje, o nome do lugar (enxuto) e a hora entram no lugar da pergunta, com atalho discreto para a agenda. */}
-      {todayRole && (
+      {/* Com rolê hoje, o nome do lugar (enxuto) e o dia + hora entram no lugar da pergunta, com atalho discreto para a agenda. */}
+      {todayRole && roleStart && (
         <div className="mt-1 flex items-center justify-between gap-3 animate-rise">
           <div className="min-w-0">
             <p className="truncate text-[1.4rem] font-normal leading-tight text-muted-foreground md:text-3xl">{shortPlaceName(todayRole.title)}</p>
             <p className="mt-0.5 text-sm text-muted-foreground">
-              <span className="font-medium text-primary">{ongoing ? "Agora" : hhmm(new Date(todayRole.starts_at))}</span>
+              <span className="font-medium text-primary">{ongoing ? "Agora" : `${roleDay(roleStart, now)} · ${hhmm(roleStart)}`}</span>
               {companion && <span> · {companion}</span>}
             </p>
           </div>
