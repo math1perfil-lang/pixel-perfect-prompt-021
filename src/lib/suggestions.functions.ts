@@ -59,6 +59,8 @@ export type SuggestedPlace = {
   priceLevel: number | null;
   openNow: boolean | null;
   photoUrl: string | null;
+  /** Nome do recurso da foto no Google, guardado junto com o favorito. */
+  photoName: string | null;
   mapsUrl: string | null;
 };
 
@@ -220,6 +222,7 @@ export const getNowSuggestions = createServerFn({ method: "POST" })
         priceLevel: googlePriceLevel(place.priceLevel),
         openNow: open ?? null,
         photoUrl: photos[index] ?? null,
+        photoName: place.photos?.[0]?.name ?? null,
         mapsUrl: place.googleMapsUri ?? null,
       };
     });
