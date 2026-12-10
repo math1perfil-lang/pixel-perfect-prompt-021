@@ -57,6 +57,8 @@ export type SuggestedPlace = {
   rating: number | null;
   ratingCount: number | null;
   priceLevel: number | null;
+  /** Faixa de preço média informada pelo Google, já formatada: "R$ 100–150". */
+  priceRange: string | null;
   openNow: boolean | null;
   photoUrl: string | null;
   /** Nome do recurso da foto no Google, guardado junto com o favorito. */
@@ -72,6 +74,7 @@ const input = z.object({
 });
 
 const text = z.object({ text: z.string() });
+const money = z.object({ currencyCode: z.string().optional(), units: z.string().optional() });
 
 const responseSchema = z.object({
   places: z
@@ -89,6 +92,7 @@ const responseSchema = z.object({
         rating: z.number().optional(),
         userRatingCount: z.number().optional(),
         priceLevel: z.string().optional(),
+        priceRange: z.object({ startPrice: money.optional(), endPrice: money.optional() }).optional(),
         googleMapsUri: z.string().optional(),
         currentOpeningHours: z.object({ openNow: z.boolean().optional() }).optional(),
         photos: z.array(z.object({ name: z.string() })).optional(),
@@ -110,10 +114,24 @@ const FIELD_MASK = [
   "places.rating",
   "places.userRatingCount",
   "places.priceLevel",
+  "places.priceRange",
   "places.googleMapsUri",
   "places.currentOpeningHours",
   "places.photos",
 ].join(",");
+
+/** "R$ 100–150", "a partir de R$ 200" ou "até R$ 60", como o Google mostra a média de gasto por pessoa. */
+function formatPriceRange(range: { startPrice?: z.infer<typeof money> | undefined; endPrice?: z.infer<typeof money> | undefined } | undefined): string | null {
+  if (!range) return null;
+  const start = range.startPrice?.units;
+  const end = range.endPrice?.units;
+  const currency = (range.startPrice ?? range.endPrice)?.currencyCode;
+  const symbol = !currency || currency === "BRL" ? "R$" : currency;
+  if (start && end) return start === end ? `${symbol} ${start}` : `${symbol} ${start}–${end}`;
+  if (start) return `a partir de ${symbol} ${start}`;
+  if (end) return `até ${symbol} ${end}`;
+  return null;
+}
 
 function headers(fieldMask?: string): Record<string, string> {
   const lovableKey = process.env["LOVABLE_API_KEY"];
@@ -220,6 +238,7 @@ export const getNowSuggestions = createServerFn({ method: "POST" })
         rating: place.rating ?? null,
         ratingCount: place.userRatingCount ?? null,
         priceLevel: googlePriceLevel(place.priceLevel),
+        priceRange: formatPriceRange(place.priceRange),
         openNow: open ?? null,
         photoUrl: photos[index] ?? null,
         photoName: place.photos?.[0]?.name ?? null,
