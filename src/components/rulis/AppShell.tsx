@@ -4,6 +4,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   CalendarDays,
   Gift,
+  Heart,
   Home,
   LogOut,
   Map,
@@ -33,6 +34,7 @@ const MAIN = [
 const EXTRA = [
   { to: "/agora", label: "RULIS Agora", icon: Sparkles },
   { to: "/surpresa", label: "Surpreenda-me", icon: Gift },
+  { to: "/favoritos", label: "Favoritos", icon: Heart },
   { to: "/tempo-livre", label: "Meu tempo livre", icon: Clock },
   { to: "/fim-de-semana", label: "Meu fim de semana", icon: Sun },
   { to: "/meus-roles", label: "Meus rolês", icon: BookHeart },
@@ -133,6 +135,9 @@ export function AppShell({ children }: { children: ReactNode }) {
           <Logo />
         </Link>
         <div className="flex items-center gap-2">
+          <Link to="/favoritos" aria-label="Meus favoritos" className="grid size-10 place-items-center rounded-full bg-card text-foreground shadow-card">
+            <Heart className="size-4" />
+          </Link>
           <Link to="/surpresa" aria-label="Surpreenda-me" className="grid size-10 place-items-center rounded-full bg-card text-foreground shadow-card">
             <Gift className="size-4" />
           </Link>

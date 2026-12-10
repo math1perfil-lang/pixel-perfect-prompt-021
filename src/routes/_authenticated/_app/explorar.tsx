@@ -7,10 +7,12 @@ import { Slider } from "@/components/ui/slider";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { ActivityCard } from "@/components/rulis/ActivityCard";
 import { Chip, EmptyState, ErrorBlock, LoadingBlock } from "@/components/rulis/common";
+import { FavoriteButton, FriendFavoriteBadge } from "@/components/rulis/FavoriteButton";
 import { OriginControl } from "@/components/rulis/WeatherAndOrigin";
 import { useRecoBase } from "@/hooks/use-reco";
 import { useOrigin } from "@/hooks/use-origin";
 import { GROUP_DOT, GROUP_LABEL, GROUPS, type GroupKey } from "@/lib/constants";
+import { useFriendFavorites } from "@/lib/favorites";
 import { haversineKm, estimateTravelMinutes } from "@/lib/geo";
 import { durationRange, km, priceLabel } from "@/lib/format";
 import { clampNearbyRadiusKm, type MapSearchArea } from "@/lib/google-places";
@@ -127,6 +129,8 @@ function Explorar() {
 
   const selectedPlace = googleItems.find((place) => place.id === selected);
   const selectedDistance = selectedPlace ? haversineKm(origin, selectedPlace) : null;
+  // Amigos da tribo que favoritaram o lugar selecionado.
+  const friendFavorites = useFriendFavorites(selectedPlace ? [selectedPlace.id] : []);
 
   // Thumbnail of the selected place (the Google photo URL is resolved on the server).
   const photoName = selectedPlace?.photoName ?? null;
@@ -254,6 +258,7 @@ function Explorar() {
                     {GROUP_LABEL[selectedPlace.group_key]} · Google
                   </p>
                   <p className="mt-1 pr-6 font-display text-lg font-bold">{selectedPlace.name}</p>
+                  <FriendFavoriteBadge names={friendFavorites[selectedPlace.id]} className="mt-1.5 bg-primary-soft shadow-none" />
                   {selectedPlace.rating != null && (
                     <p className="mt-1 flex items-center gap-1 text-sm font-medium">
                       <Star className="size-4 fill-warning text-warning" />
@@ -265,12 +270,25 @@ function Explorar() {
                   <p className="mt-1 text-sm text-muted-foreground">
                     {km(selectedDistance)} · ~{estimateTravelMinutes(selectedDistance ?? 0)} min de carro (estimativa)
                   </p>
-                  <Button asChild variant="soft" size="sm" className="mt-3">
-                    {/* A rota /lugar/$id é gerada automaticamente; o cast evita erro de tipos antes da geração. */}
-                    <Link to={"/lugar/$id" as never} params={{ id: selectedPlace.id } as never}>
-                      Ver perfil <ArrowRight />
-                    </Link>
-                  </Button>
+                  <div className="mt-3 flex items-center gap-2">
+                    <Button asChild variant="soft" size="sm">
+                      {/* A rota /lugar/$id é gerada automaticamente; o cast evita erro de tipos antes da geração. */}
+                      <Link to={"/lugar/$id" as never} params={{ id: selectedPlace.id } as never}>
+                        Ver perfil <ArrowRight />
+                      </Link>
+                    </Button>
+                    <FavoriteButton
+                      className="size-9 border"
+                      place={{
+                        id: selectedPlace.id,
+                        name: selectedPlace.name,
+                        address: selectedPlace.address,
+                        group: selectedPlace.group_key,
+                        photoName: selectedPlace.photoName,
+                        mapsUrl: selectedPlace.mapsUrl,
+                      }}
+                    />
+                  </div>
                 </div>
               </div>
             </div>

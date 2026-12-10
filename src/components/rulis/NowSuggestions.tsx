@@ -2,8 +2,10 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { Coffee, MapPin, Star, Utensils, Wine } from "lucide-react";
-import { ErrorBlock, Section } from "@/components/rulis/common";
+import { ErrorBlock } from "@/components/rulis/common";
+import { FavoriteButton, FriendFavoriteBadge } from "@/components/rulis/FavoriteButton";
 import { useOrigin } from "@/hooks/use-origin";
+import { useFriendFavorites } from "@/lib/favorites";
 import { mealSlotFor, type MealSlotKey } from "@/lib/meal-slots";
 import { getNowSuggestions, type SuggestedPlace } from "@/lib/suggestions.functions";
 import { cn } from "@/lib/utils";
@@ -15,6 +17,14 @@ const SLOT_ICON = {
   dinner: Utensils,
   nightlife: Wine,
 } satisfies Record<MealSlotKey, typeof Coffee>;
+
+const SLOT_GROUP = {
+  breakfast: "gastronomia",
+  lunch: "gastronomia",
+  afternoon: "gastronomia",
+  dinner: "gastronomia",
+  nightlife: "entretenimento",
+} satisfies Record<MealSlotKey, string>;
 
 const GAP_PX = 12;
 const AUTOPLAY_MS = 6000;
@@ -64,49 +74,58 @@ function useGrantedPosition(): { lat: number; lng: number } | null {
   return position;
 }
 
-function PlaceCard({ place, Icon }: { place: SuggestedPlace; Icon: typeof Coffee }) {
+/** Cartão em formato de folha: cantos opostos arredondados (superior esquerdo e inferior direito) e os outros dois retos. */
+function PlaceCard({ place, Icon, group, friends }: { place: SuggestedPlace; Icon: typeof Coffee; group: string; friends: string[] | undefined }) {
   return (
-    <Link
-      // A rota /lugar/$id é gerada automaticamente; o cast evita erro de tipos antes da geração.
-      to={"/lugar/$id" as never}
-      params={{ id: place.id } as never}
-      className="group block w-full min-w-full shrink-0 grow-0 basis-full snap-center overflow-hidden rounded-3xl bg-card shadow-card transition hover:shadow-float"
-    >
-      <div className="relative h-52 bg-muted">
-        {place.photoUrl ? (
-          <img src={place.photoUrl} alt={`Foto de ${place.name}`} loading="lazy" referrerPolicy="no-referrer" className="size-full object-cover" />
-        ) : (
-          <div className="grid size-full place-items-center bg-primary-soft text-primary">
-            <Icon className="size-10" />
-          </div>
-        )}
-        {place.openNow !== null && (
-          <span className="absolute left-3 top-3 rounded-full bg-card/90 px-2.5 py-1 text-xs font-semibold backdrop-blur">
-            <span className={place.openNow ? "text-success" : "text-muted-foreground"}>{place.openNow ? "Aberto agora" : "Fechado agora"}</span>
-          </span>
-        )}
-      </div>
-      <div className="p-4">
-        <p className="truncate font-display text-lg font-bold">{place.name}</p>
-        {(place.neighborhood ?? place.address) && (
-          <p className="mt-0.5 flex items-center gap-1 text-sm text-muted-foreground">
-            <MapPin className="size-3.5 shrink-0" />
-            <span className="truncate">{place.neighborhood ?? place.address}</span>
-          </p>
-        )}
-        {place.description && <p className="mt-2 line-clamp-2 text-sm text-muted-foreground">{place.description}</p>}
-        <p className="mt-3 flex items-center gap-3 text-sm font-semibold">
-          {place.rating != null && (
-            <span className="inline-flex items-center gap-1">
-              <Star className="size-4 fill-warning text-warning" />
-              {place.rating.toFixed(1)}
-              {place.ratingCount != null && <span className="font-normal text-muted-foreground">({place.ratingCount})</span>}
+    <div className="relative w-full min-w-full shrink-0 grow-0 basis-full snap-center overflow-hidden rounded-bl-none rounded-br-[2.5rem] rounded-tl-[2.5rem] rounded-tr-none bg-card shadow-card transition hover:shadow-float">
+      <Link
+        // A rota /lugar/$id é gerada automaticamente; o cast evita erro de tipos antes da geração.
+        to={"/lugar/$id" as never}
+        params={{ id: place.id } as never}
+        className="block"
+      >
+        <div className="relative h-52 bg-muted">
+          {place.photoUrl ? (
+            <img src={place.photoUrl} alt={`Foto de ${place.name}`} loading="lazy" referrerPolicy="no-referrer" className="size-full object-cover" />
+          ) : (
+            <div className="grid size-full place-items-center bg-primary-soft text-primary">
+              <Icon className="size-10" />
+            </div>
+          )}
+          {place.openNow !== null && (
+            <span className="absolute left-5 top-5 rounded-full bg-card/90 px-2.5 py-1 text-xs font-semibold backdrop-blur">
+              <span className={place.openNow ? "text-success" : "text-muted-foreground"}>{place.openNow ? "Aberto agora" : "Fechado agora"}</span>
             </span>
           )}
-          {place.priceLevel != null && place.priceLevel > 0 && <span className="font-normal text-muted-foreground">{"R$".repeat(Math.min(place.priceLevel, 4))}</span>}
-        </p>
-      </div>
-    </Link>
+          <FriendFavoriteBadge names={friends} className="absolute bottom-3 left-3 max-w-[calc(100%-1.5rem)]" />
+        </div>
+        <div className="p-4 pr-6">
+          <p className="truncate font-display text-lg font-bold">{place.name}</p>
+          {(place.neighborhood ?? place.address) && (
+            <p className="mt-0.5 flex items-center gap-1 text-sm text-muted-foreground">
+              <MapPin className="size-3.5 shrink-0" />
+              <span className="truncate">{place.neighborhood ?? place.address}</span>
+            </p>
+          )}
+          {/* Altura fixa de duas linhas: todos os cartões ficam do mesmo tamanho, sem sobra de espaço em branco. */}
+          <p className="mt-2 line-clamp-2 min-h-[2.5rem] text-sm text-muted-foreground">{place.description ?? ""}</p>
+          <p className="mt-2 flex items-center gap-3 text-sm font-semibold">
+            {place.rating != null && (
+              <span className="inline-flex items-center gap-1">
+                <Star className="size-4 fill-warning text-warning" />
+                {place.rating.toFixed(1)}
+                {place.ratingCount != null && <span className="font-normal text-muted-foreground">({place.ratingCount})</span>}
+              </span>
+            )}
+            {place.priceLevel != null && place.priceLevel > 0 && <span className="font-normal text-muted-foreground">{"R$".repeat(Math.min(place.priceLevel, 4))}</span>}
+          </p>
+        </div>
+      </Link>
+      <FavoriteButton
+        className="absolute right-3 top-3"
+        place={{ id: place.id, name: place.name, address: place.address, group, photoName: place.photoName, mapsUrl: place.mapsUrl }}
+      />
+    </div>
   );
 }
 
@@ -131,6 +150,7 @@ export function NowSuggestions() {
   });
 
   const places = suggestions.data?.places ?? [];
+  const friends = useFriendFavorites(places.map((p) => p.id));
 
   const scroller = useRef<HTMLDivElement>(null);
   const indexRef = useRef(0);
@@ -189,7 +209,7 @@ export function NowSuggestions() {
 
   const dots =
     places.length > 1 ? (
-      <div className="flex items-center" role="tablist" aria-label="Sugestões">
+      <div className="flex shrink-0 items-center" role="tablist" aria-label="Sugestões">
         {places.map((place, i) => (
           <button
             key={place.id}
@@ -210,9 +230,13 @@ export function NowSuggestions() {
     ) : null;
 
   return (
-    <Section title={slot.title} action={dots}>
+    <section className="mb-8">
+      <div className="mb-5 flex items-center justify-between gap-3">
+        <h2 className="font-display text-[1.75rem] font-extrabold leading-tight">{slot.title}</h2>
+        {dots}
+      </div>
       {suggestions.isLoading ? (
-        <div className="h-[22rem] w-full animate-pulse rounded-3xl bg-card/70" aria-hidden="true" />
+        <div className="h-[22rem] w-full animate-pulse rounded-bl-none rounded-br-[2.5rem] rounded-tl-[2.5rem] rounded-tr-none bg-card/70" aria-hidden="true" />
       ) : suggestions.error ? (
         <ErrorBlock error={suggestions.error} onRetry={() => suggestions.refetch()} />
       ) : places.length === 0 ? (
@@ -224,13 +248,13 @@ export function NowSuggestions() {
           onPointerDown={pause}
           onTouchStart={pause}
           onWheel={pause}
-          className="flex snap-x snap-mandatory gap-3 overflow-x-auto overscroll-x-contain pb-2 scrollbar-none"
+          className="flex snap-x snap-mandatory gap-3 overflow-x-auto overscroll-x-contain pb-3 scrollbar-none"
         >
           {places.map((place) => (
-            <PlaceCard key={place.id} place={place} Icon={Icon} />
+            <PlaceCard key={place.id} place={place} Icon={Icon} group={SLOT_GROUP[slot.key]} friends={friends[place.id]} />
           ))}
         </div>
       )}
-    </Section>
+    </section>
   );
 }
