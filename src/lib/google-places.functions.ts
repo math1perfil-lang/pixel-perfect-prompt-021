@@ -4,6 +4,7 @@ import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import {
   GOOGLE_PLACES_RESULT_LIMIT,
   clampNearbyRadiusKm,
+  formatPriceRange,
   googlePriceLevel,
   groupForPlaceTypes,
   includedTypesForGroups,
@@ -20,6 +21,9 @@ const searchInput = z.object({
   groups: z.array(z.enum(["natureza", "gastronomia", "entretenimento", "esporte", "cultura", "social", "familia"])).max(7),
 });
 
+const money = z.object({ currencyCode: z.string().optional(), units: z.string().optional() });
+const priceRange = z.object({ startPrice: money.optional(), endPrice: money.optional() });
+
 const nearbyResponseSchema = z.object({
   places: z
     .array(
@@ -34,6 +38,7 @@ const nearbyResponseSchema = z.object({
         userRatingCount: z.number().optional(),
         googleMapsUri: z.string().optional(),
         priceLevel: z.string().optional(),
+        priceRange: priceRange.optional(),
         photos: z.array(z.object({ name: z.string() })).optional(),
       }),
     )
@@ -51,6 +56,7 @@ const FIELD_MASK = [
   "places.userRatingCount",
   "places.googleMapsUri",
   "places.priceLevel",
+  "places.priceRange",
   "places.photos",
 ].join(",");
 
@@ -111,7 +117,7 @@ export const searchGooglePlaces = createServerFn({ method: "POST" })
     }
 
     const payload = nearbyResponseSchema.parse(await response.json());
-    const places = (payload.places ?? []).map((place) => {
+    const places = (payload.places ?? []).map((place): GooglePlace => {
       const types = place.types ?? [];
       return {
         id: place.id,
@@ -125,6 +131,7 @@ export const searchGooglePlaces = createServerFn({ method: "POST" })
         ratingCount: place.userRatingCount ?? null,
         mapsUrl: place.googleMapsUri ?? null,
         priceLevel: googlePriceLevel(place.priceLevel),
+        priceRange: formatPriceRange(place.priceRange),
         photoName: place.photos?.[0]?.name ?? null,
       };
     });
@@ -176,6 +183,7 @@ const detailsSchema = z.object({
   rating: z.number().optional(),
   userRatingCount: z.number().optional(),
   priceLevel: z.string().optional(),
+  priceRange: priceRange.optional(),
   editorialSummary: text.optional(),
   regularOpeningHours: z
     .object({ openNow: z.boolean().optional(), weekdayDescriptions: z.array(z.string()).optional() })
@@ -214,6 +222,7 @@ const DETAILS_FIELD_MASK = [
   "rating",
   "userRatingCount",
   "priceLevel",
+  "priceRange",
   "editorialSummary",
   "regularOpeningHours",
   "nationalPhoneNumber",
@@ -276,6 +285,7 @@ export const getPlaceDetails = createServerFn({ method: "POST" })
       rating: place.rating ?? null,
       ratingCount: place.userRatingCount ?? null,
       priceLevel: googlePriceLevel(place.priceLevel),
+      priceRange: formatPriceRange(place.priceRange),
       summary: place.editorialSummary?.text ?? null,
       openNow: place.regularOpeningHours?.openNow ?? null,
       weekdayHours: place.regularOpeningHours?.weekdayDescriptions ?? [],
