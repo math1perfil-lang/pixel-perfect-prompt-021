@@ -26,6 +26,9 @@ const SLOT_GROUP = {
   nightlife: "entretenimento",
 } satisfies Record<MealSlotKey, string>;
 
+/** Quando o Google não informa a faixa em reais, mostra só uma ideia do nível de preço (em palavras, nunca "R$R$R$"). */
+const PRICE_WORDS = ["", "Preço baixo", "Preço médio", "Preço alto", "Preço muito alto"];
+
 const GAP_PX = 12;
 const AUTOPLAY_MS = 6000;
 const PAUSE_AFTER_TOUCH_MS = 15_000;
@@ -76,6 +79,7 @@ function useGrantedPosition(): { lat: number; lng: number } | null {
 
 /** Cartão em formato de folha: cantos opostos arredondados (superior esquerdo e inferior direito) e os outros dois retos. */
 function PlaceCard({ place, Icon, group, friends }: { place: SuggestedPlace; Icon: typeof Coffee; group: string; friends: string[] | undefined }) {
+  const priceText = place.priceRange ? `${place.priceRange} por pessoa` : place.priceLevel ? (PRICE_WORDS[place.priceLevel] ?? null) : null;
   return (
     <div className="relative w-full min-w-full shrink-0 grow-0 basis-full snap-center overflow-hidden rounded-bl-none rounded-br-[2.5rem] rounded-tl-[2.5rem] rounded-tr-none bg-card shadow-card transition hover:shadow-float">
       <Link
@@ -109,7 +113,7 @@ function PlaceCard({ place, Icon, group, friends }: { place: SuggestedPlace; Ico
           )}
           {/* Altura fixa de duas linhas: todos os cartões ficam do mesmo tamanho, sem sobra de espaço em branco. */}
           <p className="mt-2 line-clamp-2 min-h-[2.5rem] text-sm text-muted-foreground">{place.description ?? ""}</p>
-          <p className="mt-2 flex items-center gap-3 text-sm font-semibold">
+          <p className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm font-semibold">
             {place.rating != null && (
               <span className="inline-flex items-center gap-1">
                 <Star className="size-4 fill-warning text-warning" />
@@ -117,7 +121,7 @@ function PlaceCard({ place, Icon, group, friends }: { place: SuggestedPlace; Ico
                 {place.ratingCount != null && <span className="font-normal text-muted-foreground">({place.ratingCount})</span>}
               </span>
             )}
-            {place.priceLevel != null && place.priceLevel > 0 && <span className="font-normal text-muted-foreground">{"R$".repeat(Math.min(place.priceLevel, 4))}</span>}
+            {priceText && <span className="font-normal text-muted-foreground">{priceText}</span>}
           </p>
         </div>
       </Link>
