@@ -72,6 +72,27 @@ export function googlePriceLevel(value?: string): number | null {
   }
 }
 
+type Money = { currencyCode?: string | undefined; units?: string | undefined };
+
+/** "R$ 100–150", "a partir de R$ 200" ou "até R$ 60": a média de gasto por pessoa que o Google informa (quando informa). */
+export function formatPriceRange(range: { startPrice?: Money | undefined; endPrice?: Money | undefined } | undefined): string | null {
+  if (!range) return null;
+  const start = range.startPrice?.units;
+  const end = range.endPrice?.units;
+  const currency = (range.startPrice ?? range.endPrice)?.currencyCode;
+  const symbol = !currency || currency === "BRL" ? "R$" : currency;
+  if (start && end) return start === end ? `${symbol} ${start}` : `${symbol} ${start}–${end}`;
+  if (start) return `a partir de ${symbol} ${start}`;
+  if (end) return `até ${symbol} ${end}`;
+  return null;
+}
+
+/** Sem faixa em reais, só uma ideia do nível de preço, em palavras (nunca "R$R$R$"). */
+export function priceLevelWords(level: number | null): string | null {
+  if (level == null) return null;
+  return ["Gratuito", "Preço baixo", "Preço médio", "Preço alto", "Preço muito alto"][level] ?? null;
+}
+
 export function clampNearbyRadiusKm(value: number): number {
   return Math.min(MAX_NEARBY_RADIUS_KM, Math.max(0.5, value));
 }
@@ -88,6 +109,8 @@ export type GooglePlace = {
   ratingCount: number | null;
   mapsUrl: string | null;
   priceLevel: number | null;
+  /** Média de gasto por pessoa informada pelo Google, já formatada ("R$ 100–150"). */
+  priceRange: string | null;
   /** Resource name of the first Google photo (places/…/photos/…), used for the thumbnail. */
   photoName: string | null;
 };
@@ -109,6 +132,8 @@ export type PlaceDetails = {
   rating: number | null;
   ratingCount: number | null;
   priceLevel: number | null;
+  /** Média de gasto por pessoa informada pelo Google, já formatada ("R$ 100–150"). */
+  priceRange: string | null;
   summary: string | null;
   openNow: boolean | null;
   weekdayHours: string[];
