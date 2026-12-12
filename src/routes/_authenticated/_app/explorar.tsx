@@ -14,8 +14,8 @@ import { useOrigin } from "@/hooks/use-origin";
 import { GROUP_DOT, GROUP_LABEL, GROUPS, type GroupKey } from "@/lib/constants";
 import { useFriendFavorites } from "@/lib/favorites";
 import { haversineKm, estimateTravelMinutes } from "@/lib/geo";
-import { durationRange, km, priceLabel } from "@/lib/format";
-import { clampNearbyRadiusKm, type MapSearchArea } from "@/lib/google-places";
+import { km } from "@/lib/format";
+import { clampNearbyRadiusKm, priceLevelWords, type MapSearchArea } from "@/lib/google-places";
 import { getPlacePhotoUrl, searchGooglePlaces } from "@/lib/google-places.functions";
 import { cn } from "@/lib/utils";
 
@@ -131,6 +131,8 @@ function Explorar() {
   const selectedDistance = selectedPlace ? haversineKm(origin, selectedPlace) : null;
   // Amigos da tribo que favoritaram o lugar selecionado.
   const friendFavorites = useFriendFavorites(selectedPlace ? [selectedPlace.id] : []);
+  // Média de gasto por pessoa (quando o Google informa); sem ela, só o nível de preço em palavras.
+  const selectedPrice = selectedPlace ? (selectedPlace.priceRange ? `${selectedPlace.priceRange} por pessoa` : priceLevelWords(selectedPlace.priceLevel)) : null;
 
   // Thumbnail of the selected place (the Google photo URL is resolved on the server).
   const photoName = selectedPlace?.photoName ?? null;
@@ -266,6 +268,7 @@ function Explorar() {
                       {selectedPlace.ratingCount != null && <span className="text-muted-foreground">({selectedPlace.ratingCount} avaliações)</span>}
                     </p>
                   )}
+                  {selectedPrice && <p className="mt-1 text-sm font-medium text-muted-foreground">{selectedPrice}</p>}
                   {selectedPlace.address && <p className="mt-1 text-sm text-muted-foreground">{selectedPlace.address}</p>}
                   <p className="mt-1 text-sm text-muted-foreground">
                     {km(selectedDistance)} · ~{estimateTravelMinutes(selectedDistance ?? 0)} min de carro (estimativa)
