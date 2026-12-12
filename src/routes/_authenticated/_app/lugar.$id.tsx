@@ -11,6 +11,7 @@ import { GROUP_DOT, GROUP_LABEL } from "@/lib/constants";
 import { useFriendFavorites } from "@/lib/favorites";
 import { estimateTravelMinutes, haversineKm } from "@/lib/geo";
 import { km } from "@/lib/format";
+import { priceLevelWords } from "@/lib/google-places";
 import { getPlaceDetails } from "@/lib/google-places.functions";
 import { tribeQuery, useAvatarMap } from "@/lib/tribe";
 import { cn } from "@/lib/utils";
@@ -24,11 +25,6 @@ export const Route = createFileRoute("/_authenticated/_app/lugar/$id")({
   }),
   component: PlaceProfile,
 });
-
-function priceText(level: number | null): string | null {
-  if (level == null) return null;
-  return level === 0 ? "Gratuito" : "R$".repeat(Math.min(level, 4));
-}
 
 function Stars({ value }: { value: number }) {
   return (
@@ -89,7 +85,8 @@ function PlaceProfile() {
 
   const p = place.data;
   const distance = p.lat != null && p.lng != null ? haversineKm(origin, { lat: p.lat, lng: p.lng }) : null;
-  const price = priceText(p.priceLevel);
+  // Média de gasto por pessoa informada pelo Google; sem ela, só o nível de preço em palavras.
+  const price = p.priceRange ? `${p.priceRange} por pessoa` : priceLevelWords(p.priceLevel);
   const directionsUrl =
     p.lat != null && p.lng != null
       ? `https://www.google.com/maps/dir/?api=1&destination=${p.lat},${p.lng}&destination_place_id=${encodeURIComponent(p.id)}`
@@ -140,11 +137,11 @@ function PlaceProfile() {
             {p.ratingCount != null && <span className="font-normal text-muted-foreground">({p.ratingCount} avaliações)</span>}
           </span>
         )}
-        {price && <span className="text-muted-foreground">{price}</span>}
         {p.openNow != null && (
           <span className={cn("font-semibold", p.openNow ? "text-success" : "text-destructive")}>{p.openNow ? "Aberto agora" : "Fechado agora"}</span>
         )}
       </div>
+      {price && <p className="mt-1 text-sm font-medium">{price}</p>}
 
       {distance != null && (
         <p className="mt-1 text-sm text-muted-foreground">
