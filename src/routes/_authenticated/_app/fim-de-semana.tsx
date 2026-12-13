@@ -74,7 +74,7 @@ function Weekends() {
 
   return (
     <div>
-      <PageHeader eyebrow="Meu fim de semana" title="Não deixe o próximo fim de semana para depois." subtitle="Monte só o que der vontade. Espaço livre também é plano." />
+      <PageHeader eyebrow="Meu fim de semana" title="Não deixe aviso para depois" subtitle="Monte só o que der vontade. Espaço livre também é plano." />
       <div className="mb-5 flex items-center gap-2">
         <Button variant="ghost" size="icon" aria-label="Mês anterior" onClick={() => setMonth(new Date(month.getFullYear(), month.getMonth() - 1, 1))}><ChevronLeft /></Button>
         <p className="min-w-40 text-center font-display text-lg font-bold">{dateLabel(month, { month: "long", year: "numeric" })}</p>
