@@ -2,12 +2,14 @@ import type { ReactNode } from "react";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
+  Bell,
   CalendarDays,
   Gift,
   Heart,
   Home,
   LogOut,
   Map,
+  MessageCircle,
   PiggyBank,
   Plus,
   Shield,
@@ -20,7 +22,9 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
-import { isAdminQuery } from "@/lib/queries";
+import { isAdminQuery, profileQuery } from "@/lib/queries";
+import { unreadChatQuery, unreadNotificationsQuery } from "@/lib/chat";
+import { useAvatarMap } from "@/lib/tribe";
 import { Logo } from "./Logo";
 
 const MAIN = [
@@ -34,6 +38,8 @@ const MAIN = [
 const EXTRA = [
   { to: "/agora", label: "RULIS Agora", icon: Sparkles },
   { to: "/surpresa", label: "Surpreenda-me", icon: Gift },
+  { to: "/mensagens", label: "Mensagens", icon: MessageCircle },
+  { to: "/notificacoes", label: "Notificações", icon: Bell },
   { to: "/favoritos", label: "Favoritos", icon: Heart },
   { to: "/tempo-livre", label: "Meu tempo livre", icon: Clock },
   { to: "/fim-de-semana", label: "Meu fim de semana", icon: Sun },
@@ -72,8 +78,27 @@ function NavItem({ to, label, icon: Icon }: { to: "/inicio" | "/explorar" | "/ag
   );
 }
 
+/** Ícone do topo com contador vermelho (mensagens ou notificações não lidas). */
+function HeaderIcon({ to, label, icon: Icon, count }: { to: "/mensagens" | "/notificacoes"; label: string; icon: LucideIcon; count: number }) {
+  return (
+    <Link to={to} aria-label={count > 0 ? `${label}, ${count} novas` : label} className="relative grid size-10 place-items-center rounded-full bg-card text-foreground shadow-card">
+      <Icon className="size-4" />
+      {count > 0 && (
+        <span className="absolute -right-1 -top-1 grid min-w-5 place-items-center rounded-full bg-destructive px-1 text-[11px] font-bold leading-5 text-white">
+          {count > 99 ? "99+" : count}
+        </span>
+      )}
+    </Link>
+  );
+}
+
 export function AppShell({ children }: { children: ReactNode }) {
   const { data: isAdmin } = useQuery(isAdminQuery);
+  const { data: profile } = useQuery(profileQuery);
+  const chatUnread = useQuery(unreadChatQuery).data ?? 0;
+  const notifUnread = useQuery(unreadNotificationsQuery).data ?? 0;
+  const avatars = useAvatarMap([profile?.avatar_url]);
+  const avatarUrl = profile?.avatar_url ? avatars[profile.avatar_url] : undefined;
   const signOut = useSignOut();
   const linkBase =
     "flex items-center gap-3 rounded-full px-3.5 py-2.5 text-sm font-medium text-muted-foreground transition hover:bg-card hover:text-foreground";
@@ -129,14 +154,18 @@ export function AppShell({ children }: { children: ReactNode }) {
         </button>
       </aside>
 
-      {/* Mobile top row: só o logo e o botão de perfil */}
+      {/* Mobile top row: logo à esquerda; à direita, mensagens, notificações e o perfil com a foto */}
       <header className="relative z-20 flex items-center justify-between px-5 pb-2 pt-safe lg:hidden">
         <Link to="/inicio">
           <Logo />
         </Link>
-        <Link to="/perfil" aria-label="Meu perfil" className="grid size-10 place-items-center rounded-full bg-ink text-ink-foreground shadow-card">
-          <User className="size-4" />
-        </Link>
+        <div className="flex items-center gap-2">
+          <HeaderIcon to="/mensagens" label="Mensagens" icon={MessageCircle} count={chatUnread} />
+          <HeaderIcon to="/notificacoes" label="Notificações" icon={Bell} count={notifUnread} />
+          <Link to="/perfil" aria-label="Meu perfil" className="grid size-10 place-items-center overflow-hidden rounded-full bg-ink text-ink-foreground shadow-card">
+            {avatarUrl ? <img src={avatarUrl} alt="" className="size-full object-cover" referrerPolicy="no-referrer" /> : <User className="size-4" />}
+          </Link>
+        </div>
       </header>
 
       <main className="relative z-10 mx-auto w-full max-w-6xl px-4 pb-32 pt-3 lg:pl-72 lg:pr-8 lg:pb-12 lg:pt-10 xl:max-w-7xl">{children}</main>
