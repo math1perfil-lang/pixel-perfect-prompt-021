@@ -12,7 +12,7 @@ import { useProfileId } from "@/hooks/use-profile-id";
 import { cn } from "@/lib/utils";
 import { useState } from "react";
 
-export const Route = createFileRoute("/_authenticated/_app/mensagens")({
+export const Route = createFileRoute("/_authenticated/_app/mensagens/")({
   head: () => ({
     meta: [
       { title: "Mensagens — RULIS" },
@@ -34,7 +34,7 @@ function Mensagens() {
   const meId = useProfileId();
   const qc = useQueryClient();
   const navigate = useNavigate();
-  const [sheet, setSheet] = useState<"none" | "pick" | "group">("none");
+  const [sheet, setSheet] = useState<"none" | "pick">("none");
   const [picked, setPicked] = useState<string[]>([]);
   const [groupName, setGroupName] = useState("");
   const [busy, setBusy] = useState(false);
@@ -56,12 +56,10 @@ function Mensagens() {
     if (picked.length === 0) return;
     setBusy(true);
     try {
-      let id: string;
-      if (picked.length === 1) {
-        id = await rpc<string>("conv_open_direct", { _other: picked[0] });
-      } else {
-        id = await rpc<string>("conv_create_group", { _title: groupName, _members: picked });
-      }
+      const id =
+        picked.length === 1
+          ? await rpc<string>("conv_open_direct", { _other: picked[0] })
+          : await rpc<string>("conv_create_group", { _title: groupName, _members: picked });
       closeSheet();
       await qc.invalidateQueries({ queryKey: ["chat"] });
       navigate({ to: "/mensagens/$id", params: { id } as never });
@@ -149,12 +147,16 @@ function Mensagens() {
             {picked.length >= 2 && (
               <div className="space-y-1.5 pt-2">
                 <label htmlFor="group-name" className="text-sm font-semibold">Nome do grupo (opcional)</label>
-                <Input id="group-name" value={groupName} onChange={(e) => setGroupName(e.target.value)} maxLength={60} placeholder={`Ex.: Rolê de sábado`} />
+                <Input id="group-name" value={groupName} onChange={(e) => setGroupName(e.target.value)} maxLength={60} placeholder="Ex.: Rolê de sábado" />
               </div>
             )}
 
             <Button variant="hero" className="w-full" disabled={busy || picked.length === 0} onClick={startChat}>
-              {picked.length <= 1 ? `Conversar com ${picked.length === 1 ? firstName(members.find((m) => m.id === picked[0])?.full_name) : "…"}` : `Criar grupo com ${picked.length} pessoas`}
+              {picked.length === 0
+                ? "Escolha quem conversar"
+                : picked.length === 1
+                  ? `Conversar com ${firstName(members.find((m) => m.id === picked[0])?.full_name)}`
+                  : `Criar grupo com ${picked.length} pessoas`}
             </Button>
           </div>
         </SheetContent>
