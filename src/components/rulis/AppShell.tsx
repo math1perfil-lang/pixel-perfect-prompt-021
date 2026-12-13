@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { Link, useNavigate } from "@tanstack/react-router";
+import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   Bell,
@@ -99,6 +99,9 @@ export function AppShell({ children }: { children: ReactNode }) {
   const notifUnread = useQuery(unreadNotificationsQuery).data ?? 0;
   const avatars = useAvatarMap([profile?.avatar_url]);
   const avatarUrl = profile?.avatar_url ? avatars[profile.avatar_url] : undefined;
+  const pathname = useRouterState({ select: (s) => s.location.pathname });
+  // Dentro de uma conversa, a barra de menus some: a caixa de texto ocupa o seu lugar.
+  const inChat = /^\/mensagens\/[^/]+$/.test(pathname);
   const signOut = useSignOut();
   const linkBase =
     "flex items-center gap-3 rounded-full px-3.5 py-2.5 text-sm font-medium text-muted-foreground transition hover:bg-card hover:text-foreground";
@@ -172,29 +175,31 @@ export function AppShell({ children }: { children: ReactNode }) {
 
       {/*
         Barra flutuante do celular: uma única base, com topo reto e curva apenas inferior.
-        O contorno contínuo evita emendas entre o centro e as laterais.
+        O contorno contínuo evita emendas entre o centro e as laterais. Some dentro de uma conversa.
       */}
-      <nav
-        aria-label="Principal"
-        className="fixed inset-x-0 bottom-[calc(env(safe-area-inset-bottom,0px)+0.5rem)] z-40 mx-auto h-[3.75rem] w-[min(83vw,23.75rem)] lg:hidden"
-      >
-        <svg aria-hidden="true" viewBox="0 0 380 67" preserveAspectRatio="none" className="pointer-events-none absolute inset-x-0 top-0 h-[67px] w-full fill-card drop-shadow-[0_14px_22px_rgba(60,30,20,0.12)]">
-          <path d="M30 0 H350 A30 30 0 0 1 350 60 H228 C212 60 210 67 190 67 C170 67 168 60 152 60 H30 A30 30 0 0 1 30 0 Z" />
-        </svg>
-        <div className="relative z-10 grid h-full grid-cols-5 items-center justify-items-center px-2">
-          <NavItem to="/inicio" label="Início" icon={Home} />
-          <NavItem to="/explorar" label="Explorar" icon={Map} />
-          <Link
-            to="/agora"
-            aria-label="RULIS Agora"
-            className="grid size-11 place-items-center rounded-full bg-sunset text-primary-foreground shadow-glow transition active:scale-95"
-          >
-            <Plus className="size-6 stroke-[2.5]" />
-          </Link>
-          <NavItem to="/agenda" label="Agenda" icon={CalendarDays} />
-          <NavItem to="/social" label="Social" icon={Users} />
-        </div>
-      </nav>
+      {!inChat && (
+        <nav
+          aria-label="Principal"
+          className="fixed inset-x-0 bottom-[calc(env(safe-area-inset-bottom,0px)+0.5rem)] z-40 mx-auto h-[3.75rem] w-[min(83vw,23.75rem)] lg:hidden"
+        >
+          <svg aria-hidden="true" viewBox="0 0 380 67" preserveAspectRatio="none" className="pointer-events-none absolute inset-x-0 top-0 h-[67px] w-full fill-card drop-shadow-[0_14px_22px_rgba(60,30,20,0.12)]">
+            <path d="M30 0 H350 A30 30 0 0 1 350 60 H228 C212 60 210 67 190 67 C170 67 168 60 152 60 H30 A30 30 0 0 1 30 0 Z" />
+          </svg>
+          <div className="relative z-10 grid h-full grid-cols-5 items-center justify-items-center px-2">
+            <NavItem to="/inicio" label="Início" icon={Home} />
+            <NavItem to="/explorar" label="Explorar" icon={Map} />
+            <Link
+              to="/agora"
+              aria-label="RULIS Agora"
+              className="grid size-11 place-items-center rounded-full bg-sunset text-primary-foreground shadow-glow transition active:scale-95"
+            >
+              <Plus className="size-6 stroke-[2.5]" />
+            </Link>
+            <NavItem to="/agenda" label="Agenda" icon={CalendarDays} />
+            <NavItem to="/social" label="Social" icon={Users} />
+          </div>
+        </nav>
+      )}
     </div>
   );
 }
