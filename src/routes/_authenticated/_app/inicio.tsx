@@ -260,13 +260,14 @@ function Home() {
               </div>
             </div>
           </Link>
+          {/* O card inteiro leva à página de planejamento do fim de semana. */}
           <Link to="/fim-de-semana" className="col-span-2 flex items-center justify-between gap-3 rounded-[2rem] bg-card p-4 shadow-card transition hover:-translate-y-0.5">
-            <div className="flex items-center gap-3.5">
+            <div className="flex min-w-0 flex-1 items-center gap-3.5">
               <span className="grid size-12 shrink-0 place-items-center rounded-full bg-primary-soft text-primary">
                 <Calendar className="size-5" />
               </span>
-              <div>
-                <p className="font-display text-lg font-extrabold leading-snug">Seu sábado ainda está sem planos?</p>
+              <div className="min-w-0">
+                <p className="truncate whitespace-nowrap font-display text-[1.05rem] font-extrabold leading-snug">Ainda sem planos pro fim de semana?</p>
                 <p className="text-sm text-muted-foreground">Monte o fim de semana no seu ritmo.</p>
               </div>
             </div>
