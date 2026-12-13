@@ -132,18 +132,15 @@ function Surpresa() {
             Nada mais cabe no seu tempo, raio e orçamento. Experimente outro tipo de surpresa.
           </EmptyState>
         ) : (
+          // Botão redondo em degradê com profundidade, saltando da tela; só o ícone de presente, sem texto.
           <button
             type="button"
             onClick={() => draw()}
             disabled={spinning}
-            className="group relative grid size-56 place-items-center rounded-full bg-sunset text-primary-foreground shadow-glow transition active:scale-95 disabled:opacity-90"
+            className="group relative grid size-56 place-items-center rounded-full bg-gradient-to-br from-[#ffc47e] via-[#f6764f] to-[#e8485a] text-white shadow-[inset_0_3px_2px_rgba(255,255,255,0.45),inset_0_-6px_10px_rgba(160,40,40,0.25),0_12px_0_#c4402f,0_24px_40px_rgba(232,72,90,0.35)] transition active:translate-y-2 active:shadow-[inset_0_3px_2px_rgba(255,255,255,0.45),inset_0_-6px_10px_rgba(160,40,40,0.25),0_4px_0_#c4402f,0_10px_20px_rgba(232,72,90,0.3)] disabled:opacity-90"
             aria-label="Surpreenda-me"
           >
-            <span className="absolute inset-0 rounded-full animate-pulse-ring" />
-            <span className="flex flex-col items-center gap-2">
-              <Gift className={cn("size-12", spinning && "animate-spin-slow")} />
-              <span className="font-display text-2xl font-extrabold">{spinning ? "Sorteando…" : "SURPREENDA-ME"}</span>
-            </span>
+            <Gift className={cn("size-20", spinning && "animate-spin-slow")} strokeWidth={1.8} />
           </button>
         )}
       </div>
