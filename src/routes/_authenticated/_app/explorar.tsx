@@ -1,4 +1,5 @@
-import { lazy, Suspense, useMemo, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { ClientOnly, createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowRight, ChevronUp, Heart, Search, SlidersHorizontal, Star, X } from "lucide-react";
@@ -40,6 +41,12 @@ type Filters = {
   free: boolean;
   nightlife: boolean;
 };
+
+/** Três posições da folha de baixo: só a alça (minimizada), busca e categorias (normal) ou com a lista (aberta). */
+type SheetState = "min" | "peek" | "full";
+
+/** Altura máxima do conteúdo em cada posição (a transição suaviza a abertura e o fechamento). */
+const SHEET_MAX_HEIGHT: Record<SheetState, string> = { min: "0px", peek: "20rem", full: "88dvh" };
 
 function priceText(place: GooglePlace): string | null {
   return place.priceRange ? `${place.priceRange} por pessoa` : priceLevelWords(place.priceLevel);
@@ -112,7 +119,7 @@ function SelectedPlaceCard({ place, distanceKm, onClose }: { place: GooglePlace;
 function Explorar() {
   const { origin } = useOrigin();
   const favorites = useFavorites();
-  const [expanded, setExpanded] = useState(false);
+  const [sheet, setSheet] = useState<SheetState>("peek");
   const [openFilters, setOpenFilters] = useState(false);
   const [selected, setSelected] = useState<string | null>(null);
   const [mapArea, setMapArea] = useState<MapSearchArea | null>(null);
@@ -120,6 +127,11 @@ function Explorar() {
   const [onlyFavorites, setOnlyFavorites] = useState(false);
   const [f, setF] = useState<Filters>({ groups: [], radius: 20, family: false, free: false, nightlife: false });
   const touchStartY = useRef<number | null>(null);
+  const touchInList = useRef(false);
+  const [mounted, setMounted] = useState(false);
+
+  // A tela cheia é desenhada direto no <body>, por cima do cabeçalho do app (logo, favoritos, presente e perfil ficam escondidos).
+  useEffect(() => setMounted(true), []);
 
   const placeRequest = useMemo(() => {
     if (!mapArea) return null;
@@ -165,7 +177,10 @@ function Explorar() {
   const filterCount = f.groups.length + [f.family, f.free, f.nightlife].filter(Boolean).length + (f.radius !== 20 ? 1 : 0);
   const radiusKm = placeRequest?.radiusKm ?? f.radius;
 
-  return (
+  const up = () => setSheet((s) => (s === "min" ? "peek" : "full"));
+  const down = () => setSheet((s) => (s === "full" ? "peek" : "min"));
+
+  const screen = (
     <div className="fixed inset-0 z-30 flex flex-col bg-background lg:left-64">
       {/* Mapa em tela cheia (ocupa tudo acima da folha de baixo). */}
       <div className="relative min-h-0 flex-1">
@@ -175,7 +190,7 @@ function Explorar() {
           </Suspense>
         </ClientOnly>
 
-        {/* Botões flutuantes */}
+        {/* Botão flutuante de filtros */}
         <div className="pointer-events-none absolute right-3 top-[calc(env(safe-area-inset-top,0px)+0.75rem)] z-10 flex flex-col gap-2">
           <button
             type="button"
@@ -202,34 +217,43 @@ function Explorar() {
         )}
 
         {/* Lugar selecionado: flutua logo acima da folha */}
-        {selectedPlace && !expanded && (
+        {selectedPlace && sheet !== "full" && (
           <div className="absolute inset-x-3 bottom-8 z-10 md:left-auto md:right-4 md:w-[26rem]">
             <SelectedPlaceCard place={selectedPlace} distanceKm={haversineKm(origin, selectedPlace)} onClose={() => setSelected(null)} />
           </div>
         )}
       </div>
 
-      {/* Folha de baixo: busca, categorias e (aberta) a lista dos lugares. A barra do app flutua por cima. */}
-      <div className="relative z-20 -mt-5 rounded-t-[2rem] bg-card shadow-[0_-10px_30px_rgba(60,30,20,0.12)]">
-        <div
-          className="px-4 pb-[calc(env(safe-area-inset-bottom,0px)+6.5rem)] pt-2"
-          onTouchStart={(event) => {
-            touchStartY.current = event.touches[0]?.clientY ?? null;
-          }}
-          onTouchEnd={(event) => {
-            const start = touchStartY.current;
-            const end = event.changedTouches[0]?.clientY;
-            touchStartY.current = null;
-            if (start == null || end == null) return;
-            if (start - end > 50) setExpanded(true);
-            else if (end - start > 50) setExpanded(false);
-          }}
-        >
-          <button type="button" onClick={() => setExpanded((v) => !v)} aria-label={expanded ? "Recolher a lista" : "Abrir a lista de lugares"} aria-expanded={expanded} className="mx-auto mb-3 block py-1.5">
+      {/* Folha de baixo. Arraste para baixo para minimizar tudo e para cima para voltar. A barra do app flutua por cima. */}
+      <div
+        className="relative z-20 -mt-5 rounded-t-[2rem] bg-card shadow-[0_-10px_30px_rgba(60,30,20,0.12)]"
+        onTouchStart={(event) => {
+          touchStartY.current = event.touches[0]?.clientY ?? null;
+          touchInList.current = (event.target as HTMLElement).closest("[data-sheet-list]") !== null;
+        }}
+        onTouchEnd={(event) => {
+          const start = touchStartY.current;
+          const end = event.changedTouches[0]?.clientY;
+          touchStartY.current = null;
+          if (start == null || end == null || touchInList.current) return;
+          if (start - end > 40) up();
+          else if (end - start > 40) down();
+        }}
+      >
+        <div className="px-4 pt-2">
+          <button
+            type="button"
+            onClick={() => setSheet((s) => (s === "min" ? "peek" : s === "full" ? "peek" : "min"))}
+            aria-label={sheet === "min" ? "Abrir busca e lugares" : "Minimizar"}
+            aria-expanded={sheet !== "min"}
+            className="mx-auto block px-10 py-2.5"
+          >
             <span className="block h-1.5 w-12 rounded-full bg-foreground/20" />
           </button>
+        </div>
 
-          <div className="flex items-center gap-2">
+        <div className="overflow-hidden px-4 transition-[max-height] duration-300 ease-out" style={{ maxHeight: SHEET_MAX_HEIGHT[sheet] }} aria-hidden={sheet === "min"}>
+          <div className="flex items-center gap-2 pt-1">
             <label className="flex h-12 flex-1 items-center gap-2 rounded-full border bg-background px-4">
               <Search className="size-5 shrink-0 text-muted-foreground" />
               <input
@@ -237,12 +261,14 @@ function Explorar() {
                 onChange={(event) => setText(event.target.value)}
                 placeholder="Buscar lugares aqui"
                 aria-label="Buscar lugares"
+                tabIndex={sheet === "min" ? -1 : 0}
                 className="w-full bg-transparent text-base outline-none placeholder:text-muted-foreground"
               />
             </label>
             <button
               type="button"
               aria-pressed={onlyFavorites}
+              tabIndex={sheet === "min" ? -1 : 0}
               onClick={() => setOnlyFavorites((v) => !v)}
               className={cn("inline-flex h-12 shrink-0 items-center gap-1.5 rounded-full border px-4 text-sm font-semibold transition", onlyFavorites ? "border-primary bg-primary-soft text-primary" : "bg-background")}
             >
@@ -266,8 +292,8 @@ function Explorar() {
             </p>
           </div>
 
-          {expanded && (
-            <div className="mt-4 max-h-[42dvh] space-y-2 overflow-y-auto pr-1">
+          {sheet === "full" ? (
+            <div data-sheet-list className="mt-4 max-h-[42dvh] space-y-2 overflow-y-auto pr-1">
               {items.length === 0 ? (
                 <p className="rounded-2xl bg-secondary p-4 text-center text-sm text-muted-foreground">Nenhum lugar encontrado. Mova o mapa, aumente o raio ou limpe a busca.</p>
               ) : (
@@ -277,7 +303,7 @@ function Explorar() {
                     type="button"
                     onClick={() => {
                       setSelected(place.id);
-                      setExpanded(false);
+                      setSheet("peek");
                     }}
                     className="flex w-full items-center gap-3 rounded-2xl border p-3 text-left transition hover:border-primary/40"
                   >
@@ -299,14 +325,17 @@ function Explorar() {
                 ))
               )}
             </div>
-          )}
-
-          {!expanded && items.length > 0 && (
-            <button type="button" onClick={() => setExpanded(true)} className="mx-auto mt-3 flex items-center gap-1 text-xs font-semibold text-primary">
-              <ChevronUp className="size-4" /> Ver a lista
-            </button>
+          ) : (
+            items.length > 0 && (
+              <button type="button" onClick={() => setSheet("full")} tabIndex={sheet === "min" ? -1 : 0} className="mx-auto mt-3 flex items-center gap-1 text-xs font-semibold text-primary">
+                <ChevronUp className="size-4" /> Ver a lista
+              </button>
+            )
           )}
         </div>
+
+        {/* Espaço da barra flutuante do app */}
+        <div className="h-[calc(env(safe-area-inset-bottom,0px)+6.5rem)]" aria-hidden="true" />
       </div>
 
       <Sheet open={openFilters} onOpenChange={setOpenFilters}>
@@ -337,4 +366,6 @@ function Explorar() {
       </Sheet>
     </div>
   );
+
+  return mounted ? createPortal(screen, document.body) : null;
 }
