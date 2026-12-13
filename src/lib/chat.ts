@@ -1,12 +1,13 @@
 import { queryOptions } from "@tanstack/react-query";
 import { rpc } from "@/lib/tribe";
 
+export type ChatMember = { id: string; full_name: string | null; username: string | null; avatar_url: string | null };
+
 export type DmThread = {
   id: string;
-  other_id: string;
-  other_name: string | null;
-  other_username: string | null;
-  other_avatar: string | null;
+  is_group: boolean;
+  title: string | null;
+  members: ChatMember[];
   last_body: string | null;
   last_share: string | null;
   last_sender: string | null;
@@ -35,9 +36,19 @@ export type AppNotification = {
   created_at: string;
 };
 
+/** Nome que aparece na lista: o título do grupo ou os primeiros nomes dos outros membros. */
+export function conversationName(t: DmThread, meId: string | null): string {
+  if (t.title) return t.title;
+  const others = t.members.filter((m) => m.id !== meId);
+  const names = others.map((m) => (m.full_name ?? "Alguém").split(" ")[0]);
+  if (names.length === 0) return "Conversa";
+  if (names.length <= 3) return names.join(", ");
+  return `${names.slice(0, 2).join(", ")} e mais ${names.length - 2}`;
+}
+
 export const threadsQuery = queryOptions({
   queryKey: ["chat", "threads"],
-  queryFn: async () => (await rpc<DmThread[]>("dm_threads_list")) ?? [],
+  queryFn: async () => (await rpc<DmThread[]>("conv_list")) ?? [],
   staleTime: 10_000,
   refetchInterval: 20_000,
 });
@@ -45,7 +56,7 @@ export const threadsQuery = queryOptions({
 export function messagesQuery(threadId: string) {
   return queryOptions({
     queryKey: ["chat", "messages", threadId],
-    queryFn: async () => (await rpc<DmMessage[]>("dm_messages_get", { _thread: threadId })) ?? [],
+    queryFn: async () => (await rpc<DmMessage[]>("conv_messages", { _conv: threadId })) ?? [],
     refetchInterval: 4_000,
     staleTime: 2_000,
   });
@@ -53,7 +64,7 @@ export function messagesQuery(threadId: string) {
 
 export const unreadChatQuery = queryOptions({
   queryKey: ["chat", "unread"],
-  queryFn: async () => (await rpc<number>("dm_unread_total")) ?? 0,
+  queryFn: async () => (await rpc<number>("conv_unread_total")) ?? 0,
   refetchInterval: 30_000,
   staleTime: 10_000,
 });
