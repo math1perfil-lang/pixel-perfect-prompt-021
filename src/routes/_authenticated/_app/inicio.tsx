@@ -260,15 +260,15 @@ function Home() {
               </div>
             </div>
           </Link>
-          {/* O card inteiro leva à página de planejamento do fim de semana. */}
-          <Link to="/fim-de-semana" className="col-span-2 flex items-center justify-between gap-3 rounded-[2rem] bg-card p-4 shadow-card transition hover:-translate-y-0.5">
+          {/* O card inteiro leva à página de planejamento do fim de semana. A pergunta quebra em linhas para aparecer por inteiro. */}
+          <Link to="/fim-de-semana" className="col-span-2 flex min-h-[9.5rem] items-center justify-between gap-3 rounded-[2rem] bg-card p-5 shadow-card transition hover:-translate-y-0.5">
             <div className="flex min-w-0 flex-1 items-center gap-3.5">
               <span className="grid size-12 shrink-0 place-items-center rounded-full bg-primary-soft text-primary">
                 <Calendar className="size-5" />
               </span>
               <div className="min-w-0">
-                <p className="truncate whitespace-nowrap font-display text-[1.05rem] font-extrabold leading-snug">Ainda sem planos pro fim de semana?</p>
-                <p className="text-sm text-muted-foreground">Monte o fim de semana no seu ritmo.</p>
+                <p className="font-display text-[1.05rem] font-extrabold leading-snug">Ainda sem planos no fim de semana?</p>
+                <p className="mt-1 text-sm text-muted-foreground">Monte o fim de semana no seu ritmo.</p>
               </div>
             </div>
             <div className="flex shrink-0 items-center gap-1.5">
@@ -279,7 +279,8 @@ function Home() {
         </div>
       </div>
 
-      <div className="mt-10">
+      {/* Mesmo espaço (gap-4) entre o card do fim de semana e o bloco "Bora jantar?". */}
+      <div className="mt-4">
         {/* Sugestão do momento (café da manhã, almoço, café da tarde, jantar ou bares). Ocupa o lugar do antigo "Nada dentro do seu raio e orçamento". */}
         <NowSuggestions />
 
