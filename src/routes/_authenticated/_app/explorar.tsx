@@ -8,6 +8,7 @@ import { Slider } from "@/components/ui/slider";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Chip, ErrorBlock, LoadingBlock } from "@/components/rulis/common";
 import { FavoriteButton, FriendFavoriteBadge } from "@/components/rulis/FavoriteButton";
+import { Logo } from "@/components/rulis/Logo";
 import { OriginControl } from "@/components/rulis/WeatherAndOrigin";
 import { useOrigin } from "@/hooks/use-origin";
 import { GROUP_DOT, GROUP_LABEL, GROUPS, type GroupKey } from "@/lib/constants";
@@ -52,12 +53,12 @@ function priceText(place: GooglePlace): string | null {
   return place.priceRange ? `${place.priceRange} por pessoa` : priceLevelWords(place.priceLevel);
 }
 
-/** Cartão do lugar selecionado, no estilo do exemplo: foto à esquerda, dados à direita, coração no canto. */
+/** Cartão do lugar selecionado: foto no topo, dados embaixo, "Ver perfil" e coração. */
 function SelectedPlaceCard({ place, distanceKm, onClose }: { place: GooglePlace; distanceKm: number; onClose: () => void }) {
   const friends = useFriendFavorites([place.id]);
   const photo = useQuery({
     queryKey: ["place-photo", place.photoName],
-    queryFn: () => getPlacePhotoUrl({ data: { photoName: place.photoName!, maxWidth: 400 } }),
+    queryFn: () => getPlacePhotoUrl({ data: { photoName: place.photoName!, maxWidth: 640 } }),
     enabled: place.photoName !== null,
     staleTime: 30 * 60_000,
     gcTime: 60 * 60_000,
@@ -68,50 +69,55 @@ function SelectedPlaceCard({ place, distanceKm, onClose }: { place: GooglePlace;
   const price = priceText(place);
 
   return (
-    <div className="relative flex overflow-hidden rounded-3xl bg-card shadow-float animate-rise">
-      <div className="relative w-28 shrink-0 bg-muted">
-        {photoUrl ? (
-          <img src={photoUrl} alt={`Foto de ${place.name}`} loading="lazy" referrerPolicy="no-referrer" className="absolute inset-0 size-full object-cover" />
-        ) : (
-          <div className="absolute inset-0 grid place-items-center bg-primary-soft text-primary">
-            <span className={cn("size-3 rounded-full", GROUP_DOT[place.group_key])} />
-          </div>
-        )}
-      </div>
-      <div className="min-w-0 flex-1 p-3.5 pr-12">
-        <p className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-          <span className={cn("size-2 rounded-full", GROUP_DOT[place.group_key])} />
-          {GROUP_LABEL[place.group_key]}
-        </p>
-        <p className="mt-0.5 truncate font-display text-base font-bold">{place.name}</p>
-        <FriendFavoriteBadge names={friends[place.id]} className="mt-1 bg-primary-soft shadow-none" />
-        <p className="mt-1 flex flex-wrap items-center gap-x-2 text-sm">
-          {place.rating != null && (
-            <span className="inline-flex items-center gap-1 font-semibold">
-              <Star className="size-3.5 fill-warning text-warning" />
-              {place.rating.toFixed(1)}
-              {place.ratingCount != null && <span className="font-normal text-muted-foreground">({place.ratingCount})</span>}
-            </span>
+    <div className="relative overflow-hidden rounded-3xl bg-card shadow-float animate-rise">
+      {place.photoName && (
+        <div className="relative h-28 bg-muted">
+          {photoUrl && <img src={photoUrl} alt={`Foto de ${place.name}`} loading="lazy" referrerPolicy="no-referrer" className="size-full object-cover" />}
+          {photoUrl && (
+            <span className="absolute bottom-1.5 left-2 rounded-full bg-ink/60 px-2 py-0.5 text-[10px] font-medium text-ink-foreground backdrop-blur">Foto: Google Maps</span>
           )}
-          {price && <span className="text-muted-foreground">{price}</span>}
-        </p>
-        <p className="text-xs text-muted-foreground">
-          {km(distanceKm)} · ~{estimateTravelMinutes(distanceKm)} min de carro
-        </p>
-        <Button asChild variant="soft" size="sm" className="mt-2">
-          {/* A rota /lugar/$id é gerada automaticamente; o cast evita erro de tipos antes da geração. */}
-          <Link to={"/lugar/$id" as never} params={{ id: place.id } as never}>
-            Ver perfil <ArrowRight />
-          </Link>
-        </Button>
-      </div>
-      <FavoriteButton
-        className="absolute right-2 top-2 size-9 bg-muted/70 shadow-none"
-        place={{ id: place.id, name: place.name, address: place.address, group: place.group_key, photoName: place.photoName, mapsUrl: place.mapsUrl }}
-      />
-      <button type="button" aria-label="Fechar" onClick={onClose} className="absolute right-3.5 top-12 text-muted-foreground">
+        </div>
+      )}
+      <button
+        type="button"
+        aria-label="Fechar"
+        onClick={onClose}
+        className={cn("absolute right-3 top-3 z-10 text-muted-foreground", place.photoName && "rounded-full bg-card/90 p-1.5 shadow-card")}
+      >
         <X className="size-4" />
       </button>
+      <div className="p-4">
+        <p className="flex items-center gap-1.5 text-xs font-semibold">
+          <span className={cn("size-2 rounded-full", GROUP_DOT[place.group_key])} />
+          {GROUP_LABEL[place.group_key]} · Google
+        </p>
+        <p className="mt-1 pr-6 font-display text-lg font-bold">{place.name}</p>
+        <FriendFavoriteBadge names={friends[place.id]} className="mt-1.5 bg-primary-soft shadow-none" />
+        {place.rating != null && (
+          <p className="mt-1 flex items-center gap-1 text-sm font-medium">
+            <Star className="size-4 fill-warning text-warning" />
+            {place.rating.toFixed(1)}
+            {place.ratingCount != null && <span className="text-muted-foreground">({place.ratingCount} avaliações)</span>}
+          </p>
+        )}
+        {price && <p className="mt-1 text-sm font-medium text-muted-foreground">{price}</p>}
+        {place.address && <p className="mt-1 text-sm text-muted-foreground">{place.address}</p>}
+        <p className="mt-1 text-sm text-muted-foreground">
+          {km(distanceKm)} · ~{estimateTravelMinutes(distanceKm)} min de carro (estimativa)
+        </p>
+        <div className="mt-3 flex items-center gap-2">
+          <Button asChild variant="soft" size="sm">
+            {/* A rota /lugar/$id é gerada automaticamente; o cast evita erro de tipos antes da geração. */}
+            <Link to={"/lugar/$id" as never} params={{ id: place.id } as never}>
+              Ver perfil <ArrowRight />
+            </Link>
+          </Button>
+          <FavoriteButton
+            className="size-9 border"
+            place={{ id: place.id, name: place.name, address: place.address, group: place.group_key, photoName: place.photoName, mapsUrl: place.mapsUrl }}
+          />
+        </div>
+      </div>
     </div>
   );
 }
@@ -130,7 +136,7 @@ function Explorar() {
   const touchInList = useRef(false);
   const [mounted, setMounted] = useState(false);
 
-  // A tela cheia é desenhada direto no <body>, por cima do cabeçalho do app (logo, favoritos, presente e perfil ficam escondidos).
+  // A tela cheia é desenhada direto no <body>, por cima do cabeçalho do app (favoritos, presente e perfil ficam escondidos; o logo fica no canto).
   useEffect(() => setMounted(true), []);
 
   const placeRequest = useMemo(() => {
@@ -189,6 +195,11 @@ function Explorar() {
             <ActivityMap items={items} origin={origin} maxRadiusKm={f.radius} selectedId={selected} onSelect={setSelected} onAreaChange={setMapArea} />
           </Suspense>
         </ClientOnly>
+
+        {/* Logo no canto superior esquerdo, como no restante do app */}
+        <div className="pointer-events-none absolute left-5 top-[calc(env(safe-area-inset-top,0px)+1rem)] z-10">
+          <Logo />
+        </div>
 
         {/* Botão flutuante de filtros */}
         <div className="pointer-events-none absolute right-3 top-[calc(env(safe-area-inset-top,0px)+0.75rem)] z-10 flex flex-col gap-2">
