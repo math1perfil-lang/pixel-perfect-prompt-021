@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowLeft, Check, MapPin, Plus, Send, UserPlus, Users, X } from "lucide-react";
+import { ArrowLeft, Check, MapPin, Plus, Search, Send, Star, UserPlus, Users } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -10,6 +10,8 @@ import { ErrorBlock, LoadingBlock } from "@/components/rulis/common";
 import { useFavorites } from "@/lib/favorites";
 import { conversationName, messagesQuery, threadsQuery, type SharePlace } from "@/lib/chat";
 import { getPlacePhotoUrl } from "@/lib/google-places.functions";
+import { searchPlacesText } from "@/lib/place-search.functions";
+import { useOrigin } from "@/hooks/use-origin";
 import { firstName, initials, rpc, tribeQuery, useAvatarMap } from "@/lib/tribe";
 import { useProfileId } from "@/hooks/use-profile-id";
 import { cn } from "@/lib/utils";
@@ -45,6 +47,7 @@ function Conversa() {
   const { id } = Route.useParams();
   const qc = useQueryClient();
   const meId = useProfileId();
+  const { origin } = useOrigin();
   const threads = useQuery(threadsQuery);
   const msgs = useQuery(messagesQuery(id));
   const tribe = useQuery(tribeQuery);
@@ -52,16 +55,33 @@ function Conversa() {
   const [text, setText] = useState("");
   const [sending, setSending] = useState(false);
   const [shareOpen, setShareOpen] = useState(false);
+  const [placeQuery, setPlaceQuery] = useState("");
   const [addOpen, setAddOpen] = useState(false);
   const [adding, setAdding] = useState<string[]>([]);
   const bottom = useRef<HTMLDivElement>(null);
 
   const thread = threads.data?.find((t) => t.id === id);
   const title = thread ? conversationName(thread, meId) : "Conversa";
+  const other = thread?.members.find((m) => m.id !== meId) ?? null;
   const memberIds = new Set((thread?.members ?? []).map((m) => m.id));
   const candidates = (tribe.data?.members ?? []).filter((m) => !memberIds.has(m.id));
   const avatars = useAvatarMap([...(thread?.members ?? []).map((m) => m.avatar_url), ...candidates.map((m) => m.avatar_url)]);
   const nameOf = new Map((thread?.members ?? []).map((m) => [m.id, firstName(m.full_name)]));
+  const otherAvatar = !thread?.is_group && other?.avatar_url ? avatars[other.avatar_url] : undefined;
+
+  // Busca livre de locais, com um pequeno atraso para não buscar a cada tecla.
+  const [debouncedPlace, setDebouncedPlace] = useState("");
+  useEffect(() => {
+    const t = window.setTimeout(() => setDebouncedPlace(placeQuery.trim()), 400);
+    return () => window.clearTimeout(t);
+  }, [placeQuery]);
+  const placeResults = useQuery({
+    queryKey: ["chat", "place-search", debouncedPlace, origin.lat.toFixed(2), origin.lng.toFixed(2)],
+    enabled: shareOpen && debouncedPlace.length >= 2,
+    staleTime: 5 * 60_000,
+    retry: false,
+    queryFn: () => searchPlacesText({ data: { query: debouncedPlace, lat: origin.lat, lng: origin.lng } }),
+  });
 
   // Marca como lida ao abrir e sempre que chegam mensagens novas.
   useEffect(() => {
@@ -81,6 +101,7 @@ function Conversa() {
       await rpc("conv_send", { _conv: id, _body: body, _share_kind: place ? "place" : null, _share_payload: place ?? null });
       setText("");
       setShareOpen(false);
+      setPlaceQuery("");
       await qc.invalidateQueries({ queryKey: ["chat"] });
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Não foi possível enviar.");
@@ -108,20 +129,22 @@ function Conversa() {
   if (msgs.isLoading) return <LoadingBlock />;
   if (msgs.error) return <ErrorBlock error={msgs.error} onRetry={() => msgs.refetch()} />;
 
+  const results = placeResults.data?.places ?? [];
+
   return (
-    <div className="space-y-3 pb-32">
-      {/* Cabeçalho da conversa */}
+    <div className="space-y-3 pb-40">
+      {/* Cabeçalho da conversa, com a foto de quem você está conversando */}
       <div className="flex items-center gap-3 rounded-3xl bg-card p-3 shadow-card">
         <Link to="/mensagens" aria-label="Voltar" className="grid size-9 shrink-0 place-items-center rounded-full bg-background">
           <ArrowLeft className="size-4" />
         </Link>
         <span className="grid size-10 shrink-0 place-items-center overflow-hidden rounded-full bg-primary-soft text-xs font-bold text-primary">
-          {thread?.is_group ? <Users className="size-4" /> : initials(thread?.members.find((m) => m.id !== meId)?.full_name)}
+          {thread?.is_group ? <Users className="size-4" /> : otherAvatar ? <img src={otherAvatar} alt="" className="size-full object-cover" referrerPolicy="no-referrer" /> : initials(other?.full_name)}
         </span>
         <div className="min-w-0 flex-1">
           <p className="truncate font-semibold">{title}</p>
           <p className="truncate text-xs text-muted-foreground">
-            {thread?.is_group ? `${thread.members.length} pessoas` : thread?.members.find((m) => m.id !== meId)?.username ? `@${thread.members.find((m) => m.id !== meId)?.username}` : ""}
+            {thread?.is_group ? `${thread.members.length} pessoas` : other?.username ? `@${other.username}` : ""}
           </p>
         </div>
         <button type="button" onClick={() => setAddOpen(true)} aria-label="Convidar mais pessoas" className="grid size-9 shrink-0 place-items-center rounded-full bg-primary-soft text-primary">
@@ -130,7 +153,7 @@ function Conversa() {
       </div>
 
       {/* Mensagens */}
-      <div className="max-h-[58dvh] space-y-2 overflow-y-auto rounded-3xl bg-background/60 p-3">
+      <div className="max-h-[calc(100dvh-17rem)] min-h-[40dvh] space-y-2 overflow-y-auto rounded-3xl bg-background/60 p-3">
         {(msgs.data ?? []).length === 0 && <p className="py-10 text-center text-sm text-muted-foreground">Comece a conversa. Diga oi ou compartilhe um lugar.</p>}
         {(msgs.data ?? []).map((m) => {
           const mine = m.sender_id === meId;
@@ -148,9 +171,9 @@ function Conversa() {
         <div ref={bottom} />
       </div>
 
-      {/* Caixa de texto */}
+      {/* Caixa de texto: fixa no lugar da barra de menus (que some dentro da conversa) */}
       <form
-        className="flex items-center gap-2 rounded-full border bg-card p-1.5 shadow-float"
+        className="fixed inset-x-0 bottom-[calc(env(safe-area-inset-bottom,0px)+0.75rem)] z-40 mx-auto flex w-[min(92vw,30rem)] items-center gap-2 rounded-full border bg-card p-1.5 shadow-float"
         onSubmit={(e) => {
           e.preventDefault();
           void send(text.trim() || null);
@@ -165,30 +188,72 @@ function Conversa() {
         </button>
       </form>
 
-      {/* Compartilhar um lugar dos favoritos */}
+      {/* Compartilhar um lugar: busca livre (restaurantes, trilhas, bares…) e favoritos */}
       <Sheet open={shareOpen} onOpenChange={setShareOpen}>
-        <SheetContent side="bottom" className="max-h-[80dvh] overflow-y-auto rounded-t-[2rem]">
+        <SheetContent side="bottom" className="max-h-[85dvh] overflow-y-auto rounded-t-[2rem]">
           <SheetHeader>
             <SheetTitle className="font-display text-2xl">Compartilhar um lugar</SheetTitle>
           </SheetHeader>
-          <div className="space-y-2 px-4 pb-8">
-            {favorites.favorites.length === 0 ? (
-              <p className="text-sm text-muted-foreground">Você ainda não tem favoritos. Favorite um lugar para poder compartilhá-lo aqui.</p>
+          <div className="space-y-4 px-4 pb-8">
+            <div className="flex h-12 items-center gap-2 rounded-full border bg-background px-4">
+              <Search className="size-5 shrink-0 text-muted-foreground" />
+              <input
+                value={placeQuery}
+                onChange={(e) => setPlaceQuery(e.target.value)}
+                placeholder="Pesquise restaurante, trilha, bar, praia…"
+                aria-label="Pesquisar lugar"
+                className="w-full bg-transparent text-base outline-none placeholder:text-muted-foreground"
+              />
+            </div>
+
+            {debouncedPlace.length >= 2 ? (
+              <div className="space-y-2">
+                {placeResults.isFetching && <p className="text-sm text-muted-foreground">Procurando lugares…</p>}
+                {placeResults.error && <p className="text-sm text-destructive">Não deu para buscar agora. Tente de novo.</p>}
+                {!placeResults.isFetching && results.length === 0 && !placeResults.error && <p className="text-sm text-muted-foreground">Nenhum lugar encontrado para essa busca.</p>}
+                {results.map((p) => (
+                  <button
+                    key={p.id}
+                    type="button"
+                    disabled={sending}
+                    onClick={() => send(null, { id: p.id, name: p.name, address: p.address, photoName: p.photoName, mapsUrl: p.mapsUrl })}
+                    className="flex w-full items-center gap-3 rounded-2xl border bg-card p-3 text-left"
+                  >
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate font-semibold">{p.name}</span>
+                      <span className="block truncate text-xs text-muted-foreground">{[p.type, p.address].filter(Boolean).join(" · ")}</span>
+                    </span>
+                    {p.rating != null && (
+                      <span className="inline-flex shrink-0 items-center gap-1 text-xs font-semibold">
+                        <Star className="size-3.5 fill-warning text-warning" />
+                        {p.rating.toFixed(1)}
+                      </span>
+                    )}
+                  </button>
+                ))}
+              </div>
             ) : (
-              favorites.favorites.map((f) => (
-                <button
-                  key={f.place_id}
-                  type="button"
-                  disabled={sending}
-                  onClick={() => send(null, { id: f.place_id, name: f.name, address: f.address, photoName: f.photo_name, mapsUrl: f.maps_url })}
-                  className="flex w-full items-center gap-3 rounded-2xl border bg-card p-3 text-left"
-                >
-                  <span className="min-w-0 flex-1">
-                    <span className="block truncate font-semibold">{f.name}</span>
-                    {f.address && <span className="block truncate text-xs text-muted-foreground">{f.address}</span>}
-                  </span>
-                </button>
-              ))
+              <div className="space-y-2">
+                <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Seus favoritos</p>
+                {favorites.favorites.length === 0 ? (
+                  <p className="text-sm text-muted-foreground">Pesquise acima para encontrar um lugar.</p>
+                ) : (
+                  favorites.favorites.map((f) => (
+                    <button
+                      key={f.place_id}
+                      type="button"
+                      disabled={sending}
+                      onClick={() => send(null, { id: f.place_id, name: f.name, address: f.address, photoName: f.photo_name, mapsUrl: f.maps_url })}
+                      className="flex w-full items-center gap-3 rounded-2xl border bg-card p-3 text-left"
+                    >
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate font-semibold">{f.name}</span>
+                        {f.address && <span className="block truncate text-xs text-muted-foreground">{f.address}</span>}
+                      </span>
+                    </button>
+                  ))
+                )}
+              </div>
             )}
           </div>
         </SheetContent>
@@ -219,7 +284,6 @@ function Conversa() {
               })
             )}
             <Button variant="hero" className="w-full" disabled={sending || adding.length === 0} onClick={addMembers}>
-              <X className="hidden" />
               {adding.length === 0 ? "Escolha quem convidar" : `Adicionar ${adding.length} ${adding.length === 1 ? "pessoa" : "pessoas"}`}
             </Button>
           </div>
