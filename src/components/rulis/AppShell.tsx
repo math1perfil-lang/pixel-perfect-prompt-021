@@ -129,27 +129,14 @@ export function AppShell({ children }: { children: ReactNode }) {
         </button>
       </aside>
 
-      {/* Mobile top row (no header bar — canvas and watermark flow to the top edge) */}
+      {/* Mobile top row: só o logo e o botão de perfil */}
       <header className="relative z-20 flex items-center justify-between px-5 pb-2 pt-safe lg:hidden">
         <Link to="/inicio">
           <Logo />
         </Link>
-        <div className="flex items-center gap-2">
-          <Link to="/favoritos" aria-label="Meus favoritos" className="grid size-10 place-items-center rounded-full bg-card text-foreground shadow-card">
-            <Heart className="size-4" />
-          </Link>
-          {/* Surpreenda-me: botão redondo em degradê, com profundidade, saltando para fora da tela. Só o ícone de presente. */}
-          <Link
-            to="/surpresa"
-            aria-label="Surpreenda-me"
-            className="grid size-12 place-items-center rounded-full bg-gradient-to-br from-[#ffc47e] via-[#f6764f] to-[#e8485a] text-white shadow-[inset_0_2px_1px_rgba(255,255,255,0.45),0_6px_0_#c4402f,0_14px_22px_rgba(232,72,90,0.35)] transition active:translate-y-1 active:shadow-[inset_0_2px_1px_rgba(255,255,255,0.45),0_2px_0_#c4402f,0_6px_12px_rgba(232,72,90,0.3)]"
-          >
-            <Gift className="size-5" strokeWidth={2.2} />
-          </Link>
-          <Link to="/perfil" aria-label="Meu perfil" className="grid size-10 place-items-center rounded-full bg-ink text-ink-foreground shadow-card">
-            <User className="size-4" />
-          </Link>
-        </div>
+        <Link to="/perfil" aria-label="Meu perfil" className="grid size-10 place-items-center rounded-full bg-ink text-ink-foreground shadow-card">
+          <User className="size-4" />
+        </Link>
       </header>
 
       <main className="relative z-10 mx-auto w-full max-w-6xl px-4 pb-32 pt-3 lg:pl-72 lg:pr-8 lg:pb-12 lg:pt-10 xl:max-w-7xl">{children}</main>
