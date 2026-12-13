@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Loader2, Save, Sparkles } from "lucide-react";
+import { Loader2, Plus, Save, Sparkles, X } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ErrorBlock, LoadingBlock, PageHeader } from "@/components/rulis/common";
 import { AvailabilityEditor, CommitmentsEditor } from "@/components/rulis/RoutineEditors";
@@ -35,6 +36,10 @@ function TempoLivre() {
   const [commitments, setCommitments] = useState<CommitmentDraft[]>([]);
   const [dirty, setDirty] = useState(false);
   const [saving, setSaving] = useState(false);
+  // Formulário aberto para adicionar um horário livre em um dia da semana.
+  const [openDay, setOpenDay] = useState<number | null>(null);
+  const [draftStart, setDraftStart] = useState("19:00");
+  const [draftEnd, setDraftEnd] = useState("22:00");
 
   useEffect(() => {
     if (av.data && !dirty) setAvailability(av.data.map((a) => ({ weekday: a.weekday, start_time: a.start_time.slice(0, 5), end_time: a.end_time.slice(0, 5) })));
@@ -64,6 +69,21 @@ function TempoLivre() {
     } finally {
       setSaving(false);
     }
+  }
+
+  function addSlot(weekday: number) {
+    if (!draftStart || !draftEnd || draftEnd <= draftStart) {
+      toast.error("O horário de fim precisa ser depois do início.");
+      return;
+    }
+    setAvailability((current) => [...current, { weekday, start_time: draftStart, end_time: draftEnd }]);
+    setDirty(true);
+    setOpenDay(null);
+  }
+
+  function removeSlot(index: number) {
+    setAvailability((current) => current.filter((_, i) => i !== index));
+    setDirty(true);
   }
 
   const today = startOfDay(new Date());
@@ -97,16 +117,20 @@ function TempoLivre() {
           {week.map((d) => {
             const ws = byDay(d);
             const total = ws.reduce((s, w) => s + w.minutes, 0);
+            const weekday = d.getDay();
+            const slots = availability.map((a, index) => ({ ...a, index })).filter((a) => a.weekday === weekday);
+            const isOpen = openDay === weekday;
             return (
               <div key={isoDate(d)} className="rounded-3xl bg-card p-4 shadow-card">
-                <div className="flex items-baseline justify-between">
+                <div className="flex items-baseline justify-between gap-3">
                   <p className="font-display text-lg font-bold">
-                    {isoDate(d) === isoDate(today) ? "Hoje" : WEEKDAYS[d.getDay()]} <span className="text-sm font-normal text-muted-foreground">{d.getDate()}/{d.getMonth() + 1}</span>
+                    {isoDate(d) === isoDate(today) ? "Hoje" : WEEKDAYS[weekday]} <span className="text-sm font-normal text-muted-foreground">{d.getDate()}/{d.getMonth() + 1}</span>
                   </p>
-                  <p className="text-sm text-muted-foreground">
+                  <p className="text-right text-sm text-muted-foreground">
                     {ws.length === 0 ? "Sem disponibilidade cadastrada" : total >= 600 ? "Dia livre" : `${minutesToLabel(total)} livres`}
                   </p>
                 </div>
+
                 {ws.length > 0 && (
                   <div className="mt-3 flex flex-wrap gap-2">
                     {ws.map((w) => (
@@ -123,10 +147,51 @@ function TempoLivre() {
                     ))}
                   </div>
                 )}
+
+                {/* Horários que a pessoa informou para este dia da semana (se repetem toda semana). */}
+                {slots.length > 0 && (
+                  <div className="mt-3 flex flex-wrap gap-2">
+                    {slots.map((s) => (
+                      <span key={s.index} className="inline-flex items-center gap-1.5 rounded-full bg-secondary py-1 pl-3 pr-1.5 text-xs font-semibold">
+                        {s.start_time} – {s.end_time}
+                        <button type="button" aria-label={`Remover ${s.start_time} a ${s.end_time}`} onClick={() => removeSlot(s.index)} className="grid size-5 place-items-center rounded-full text-muted-foreground hover:bg-card hover:text-foreground">
+                          <X className="size-3.5" />
+                        </button>
+                      </span>
+                    ))}
+                  </div>
+                )}
+
+                {isOpen ? (
+                  <div className="mt-3 rounded-2xl bg-background p-3">
+                    <p className="mb-2 text-xs text-muted-foreground">Repete toda {WEEKDAYS[weekday].toLowerCase()}</p>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <Input type="time" value={draftStart} onChange={(e) => setDraftStart(e.target.value)} className="w-32" aria-label="Início" />
+                      <span className="text-sm text-muted-foreground">às</span>
+                      <Input type="time" value={draftEnd} onChange={(e) => setDraftEnd(e.target.value)} className="w-32" aria-label="Fim" />
+                    </div>
+                    <div className="mt-3 flex gap-2">
+                      <Button size="sm" variant="hero" onClick={() => addSlot(weekday)}>Adicionar</Button>
+                      <Button size="sm" variant="ghost" onClick={() => setOpenDay(null)}>Cancelar</Button>
+                    </div>
+                  </div>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setDraftStart("19:00");
+                      setDraftEnd("22:00");
+                      setOpenDay(weekday);
+                    }}
+                    className="mt-3 inline-flex items-center gap-1.5 text-sm font-semibold text-primary"
+                  >
+                    <Plus className="size-4" /> Adicionar horário livre
+                  </button>
+                )}
               </div>
             );
           })}
-          <p className="text-xs text-muted-foreground">Toque num intervalo para ver o que cabe nele.</p>
+          <p className="text-xs text-muted-foreground">Toque num intervalo para ver o que cabe nele. Os horários que você adiciona se repetem toda semana; salve para aplicar.</p>
         </TabsContent>
 
         <TabsContent value="mes" className="mt-6">
