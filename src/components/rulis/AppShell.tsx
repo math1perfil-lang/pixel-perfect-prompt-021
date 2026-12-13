@@ -138,8 +138,13 @@ export function AppShell({ children }: { children: ReactNode }) {
           <Link to="/favoritos" aria-label="Meus favoritos" className="grid size-10 place-items-center rounded-full bg-card text-foreground shadow-card">
             <Heart className="size-4" />
           </Link>
-          <Link to="/surpresa" aria-label="Surpreenda-me" className="grid size-10 place-items-center rounded-full bg-card text-foreground shadow-card">
-            <Gift className="size-4" />
+          {/* Surpreenda-me: botão redondo em degradê, com profundidade, saltando para fora da tela. Só o ícone de presente. */}
+          <Link
+            to="/surpresa"
+            aria-label="Surpreenda-me"
+            className="grid size-12 place-items-center rounded-full bg-gradient-to-br from-[#ffc47e] via-[#f6764f] to-[#e8485a] text-white shadow-[inset_0_2px_1px_rgba(255,255,255,0.45),0_6px_0_#c4402f,0_14px_22px_rgba(232,72,90,0.35)] transition active:translate-y-1 active:shadow-[inset_0_2px_1px_rgba(255,255,255,0.45),0_2px_0_#c4402f,0_6px_12px_rgba(232,72,90,0.3)]"
+          >
+            <Gift className="size-5" strokeWidth={2.2} />
           </Link>
           <Link to="/perfil" aria-label="Meu perfil" className="grid size-10 place-items-center rounded-full bg-ink text-ink-foreground shadow-card">
             <User className="size-4" />
