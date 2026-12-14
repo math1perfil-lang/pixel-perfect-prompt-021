@@ -17,6 +17,7 @@ import { haversineKm, estimateTravelMinutes } from "@/lib/geo";
 import { km } from "@/lib/format";
 import { clampNearbyRadiusKm, priceLevelWords, type GooglePlace, type MapSearchArea } from "@/lib/google-places";
 import { getPlacePhotoUrl, searchGooglePlaces } from "@/lib/google-places.functions";
+import { searchPlacesText } from "@/lib/place-search.functions";
 import { cn } from "@/lib/utils";
 
 const ActivityMap = lazy(() => import("@/components/rulis/ActivityMap"));
@@ -48,6 +49,22 @@ type SheetState = "min" | "peek" | "full";
 
 /** Altura máxima do conteúdo em cada posição (a transição suaviza a abertura e o fechamento). */
 const SHEET_MAX_HEIGHT: Record<SheetState, string> = { min: "0px", peek: "20rem", full: "88dvh" };
+
+/** Palavras da busca que indicam o tipo de lugar, para pintar os pontos com a cor certa. */
+const SEARCH_GROUP_RULES: [RegExp, GroupKey][] = [
+  [/trilh|praia|parque|natureza|cachoeira|mirante|lagoa|dunas|trekking|ilha|reserva|cânion|canion/i, "natureza"],
+  [/restaurante|comida|almoço|almoco|jantar|pizza|hamb|sushi|churrasc|café|cafe|padaria|bar\b|bares|cervej|chopp|gastronom|lanche/i, "gastronomia"],
+  [/cinema|show|teatro|balada|festa|boliche|parque de diversão|parque de diversao|shopping/i, "entretenimento"],
+  [/academia|esporte|surf|corrida|bike|quadra|futebol|escalada/i, "esporte"],
+  [/museu|galeria|cultura|centro hist|exposição|exposicao|feira|artesanato|livraria/i, "cultura"],
+  [/parquinho|criança|crianca|família|familia|zoo|aquário|aquario|infantil/i, "familia"],
+];
+
+/** Descobre a categoria pela busca digitada ("trilhas em Garopaba" → natureza). */
+function groupForSearch(query: string): GroupKey | null {
+  const rule = SEARCH_GROUP_RULES.find(([pattern]) => pattern.test(query));
+  return rule ? rule[1] : null;
+}
 
 function priceText(place: GooglePlace): string | null {
   return place.priceRange ? `${place.priceRange} por pessoa` : priceLevelWords(place.priceLevel);
@@ -129,7 +146,8 @@ function Explorar() {
   const [openFilters, setOpenFilters] = useState(false);
   const [selected, setSelected] = useState<string | null>(null);
   const [mapArea, setMapArea] = useState<MapSearchArea | null>(null);
-  const [text, setText] = useState("");
+  const [draft, setDraft] = useState("");
+  const [query, setQuery] = useState("");
   const [onlyFavorites, setOnlyFavorites] = useState(false);
   const [f, setF] = useState<Filters>({ groups: [], radius: 20, family: false, free: false, nightlife: false });
   const touchStartY = useRef<number | null>(null);
@@ -139,8 +157,44 @@ function Explorar() {
   // A tela cheia é desenhada direto no <body>, por cima do cabeçalho do app (favoritos, presente e perfil ficam escondidos; o logo fica no canto).
   useEffect(() => setMounted(true), []);
 
+  const searching = query.length >= 2;
+  const searchGroup = searching ? groupForSearch(query) : null;
+
+  // Busca livre: qualquer cidade ("trilhas em Garopaba"). O ponto de partida só dá preferência aos mais próximos.
+  const search = useQuery({
+    queryKey: ["map-search", query, origin.lat.toFixed(2), origin.lng.toFixed(2)],
+    enabled: searching,
+    staleTime: 5 * 60_000,
+    retry: false,
+    queryFn: () => searchPlacesText({ data: { query, lat: origin.lat, lng: origin.lng } }),
+  });
+
+  const searchItems = useMemo<GooglePlace[]>(() => {
+    const group: GroupKey = searchGroup ?? "entretenimento";
+    return (search.data?.places ?? [])
+      .filter((p) => p.lat != null && p.lng != null)
+      .map((p) => ({
+        id: p.id,
+        name: p.name,
+        address: p.address,
+        lat: p.lat!,
+        lng: p.lng!,
+        group_key: group,
+        types: [],
+        rating: p.rating,
+        ratingCount: p.ratingCount,
+        mapsUrl: p.mapsUrl,
+        priceLevel: null,
+        priceRange: null,
+        photoName: p.photoName,
+      }));
+  }, [search.data, searchGroup]);
+
+  // O mapa se ajusta aos pontos da busca (começa pelo primeiro resultado, que é o mais relevante).
+  const mapCenter = searching && searchItems.length > 0 ? { lat: searchItems[0]!.lat, lng: searchItems[0]!.lng } : origin;
+
   const placeRequest = useMemo(() => {
-    if (!mapArea) return null;
+    if (!mapArea || searching) return null;
     const groups = f.groups.length > 0 ? f.groups : f.family ? (["familia"] as GroupKey[]) : [];
     const visibleRadius = Math.min(f.radius, mapArea.viewportRadiusKm);
     return {
@@ -149,7 +203,7 @@ function Explorar() {
       radiusKm: Math.ceil(clampNearbyRadiusKm(visibleRadius) * 2) / 2,
       groups,
     };
-  }, [mapArea, f.radius, f.groups, f.family]);
+  }, [mapArea, f.radius, f.groups, f.family, searching]);
 
   const places = useQuery({
     queryKey: ["google-places", placeRequest],
@@ -164,22 +218,39 @@ function Explorar() {
     refetchOnReconnect: false,
   });
 
-  const items = useMemo(() => {
-    const needle = text.trim().toLowerCase();
+  const nearbyItems = useMemo(() => {
     return (places.data?.places ?? []).filter((place) => {
       if (f.free && place.priceLevel !== 0) return false;
       if (f.family && place.group_key !== "familia") return false;
       if (f.nightlife && !place.types.some((type) => type === "bar" || type === "night_club")) return false;
       if (onlyFavorites && !favorites.isFavorite(place.id)) return false;
-      if (needle && !`${place.name} ${place.address ?? ""}`.toLowerCase().includes(needle)) return false;
       return true;
     });
-  }, [places.data, f.free, f.family, f.nightlife, onlyFavorites, text, favorites]);
+  }, [places.data, f.free, f.family, f.nightlife, onlyFavorites, favorites]);
+
+  const items = useMemo(() => {
+    const base = searching ? searchItems : nearbyItems;
+    return onlyFavorites ? base.filter((p) => favorites.isFavorite(p.id)) : base;
+  }, [searching, searchItems, nearbyItems, onlyFavorites, favorites]);
 
   const selectedPlace = items.find((place) => place.id === selected) ?? null;
 
-  const toggleGroup = (group: GroupKey) =>
+  function runSearch(text: string) {
+    const clean = text.trim();
+    setQuery(clean.length >= 2 ? clean : "");
+    setSelected(null);
+  }
+
+  function clearSearch() {
+    setDraft("");
+    setQuery("");
+    setSelected(null);
+  }
+
+  const toggleGroup = (group: GroupKey) => {
+    clearSearch();
     setF({ ...f, groups: f.groups.includes(group) ? f.groups.filter((item) => item !== group) : [...f.groups, group] });
+  };
   const filterCount = f.groups.length + [f.family, f.free, f.nightlife].filter(Boolean).length + (f.radius !== 20 ? 1 : 0);
   const radiusKm = placeRequest?.radiusKm ?? f.radius;
 
@@ -192,7 +263,7 @@ function Explorar() {
       <div className="relative min-h-0 flex-1">
         <ClientOnly fallback={<LoadingBlock label="Carregando Google Maps…" />}>
           <Suspense fallback={<LoadingBlock label="Carregando Google Maps…" />}>
-            <ActivityMap items={items} origin={origin} maxRadiusKm={f.radius} selectedId={selected} onSelect={setSelected} onAreaChange={setMapArea} />
+            <ActivityMap items={items} origin={mapCenter} maxRadiusKm={f.radius} selectedId={selected} onSelect={setSelected} onAreaChange={setMapArea} />
           </Suspense>
         </ClientOnly>
 
@@ -216,14 +287,14 @@ function Explorar() {
           </button>
         </div>
 
-        {places.isFetching && (
+        {(places.isFetching || search.isFetching) && (
           <div className="absolute left-1/2 top-[calc(env(safe-area-inset-top,0px)+0.75rem)] z-10 -translate-x-1/2 rounded-full bg-card/95 px-4 py-2 text-xs font-medium shadow-card backdrop-blur" role="status">
-            Atualizando lugares…
+            {search.isFetching ? "Procurando lugares…" : "Atualizando lugares…"}
           </div>
         )}
-        {places.error && (
+        {(places.error || search.error) && (
           <div className="absolute inset-x-3 top-[calc(env(safe-area-inset-top,0px)+3.5rem)] z-10 mx-auto max-w-lg">
-            <ErrorBlock error={places.error} onRetry={() => places.refetch()} />
+            <ErrorBlock error={(search.error ?? places.error)!} onRetry={() => (searching ? search.refetch() : places.refetch())} />
           </div>
         )}
 
@@ -265,17 +336,29 @@ function Explorar() {
 
         <div className="overflow-hidden px-4 transition-[max-height] duration-300 ease-out" style={{ maxHeight: SHEET_MAX_HEIGHT[sheet] }} aria-hidden={sheet === "min"}>
           <div className="flex items-center gap-2 pt-1">
-            <label className="flex h-12 flex-1 items-center gap-2 rounded-full border bg-background px-4">
+            <form
+              className="flex h-12 flex-1 items-center gap-2 rounded-full border bg-background px-4"
+              onSubmit={(event) => {
+                event.preventDefault();
+                runSearch(draft);
+              }}
+            >
               <Search className="size-5 shrink-0 text-muted-foreground" />
               <input
-                value={text}
-                onChange={(event) => setText(event.target.value)}
-                placeholder="Buscar lugares aqui"
+                value={draft}
+                onChange={(event) => setDraft(event.target.value)}
+                placeholder="Buscar: trilhas em Garopaba…"
                 aria-label="Buscar lugares"
+                enterKeyHint="search"
                 tabIndex={sheet === "min" ? -1 : 0}
                 className="w-full bg-transparent text-base outline-none placeholder:text-muted-foreground"
               />
-            </label>
+              {(draft || query) && (
+                <button type="button" onClick={clearSearch} aria-label="Limpar busca" className="shrink-0 text-muted-foreground">
+                  <X className="size-4" />
+                </button>
+              )}
+            </form>
             <button
               type="button"
               aria-pressed={onlyFavorites}
@@ -288,9 +371,9 @@ function Explorar() {
           </div>
 
           <div className="-mx-4 mt-3 flex gap-2 overflow-x-auto px-4 scrollbar-none">
-            <Chip active={f.groups.length === 0} onClick={() => setF({ ...f, groups: [] })}>Tudo</Chip>
+            <Chip active={f.groups.length === 0 && !searching} onClick={() => { clearSearch(); setF({ ...f, groups: [] }); }}>Tudo</Chip>
             {GROUPS.filter((group) => group.key !== "social").map((group) => (
-              <Chip key={group.key} active={f.groups.includes(group.key)} onClick={() => toggleGroup(group.key)}>
+              <Chip key={group.key} active={f.groups.includes(group.key) && !searching} onClick={() => toggleGroup(group.key)}>
                 <span className={cn("size-2 rounded-full", GROUP_DOT[group.key])} /> {group.short}
               </Chip>
             ))}
@@ -299,14 +382,18 @@ function Explorar() {
           <div className="mt-3 flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
             <OriginControl />
             <p className="text-xs text-muted-foreground">
-              {items.length} {items.length === 1 ? "lugar" : "lugares"} em até {radiusKm} km
+              {searching
+                ? `${items.length} ${items.length === 1 ? "resultado" : "resultados"} para “${query}”`
+                : `${items.length} ${items.length === 1 ? "lugar" : "lugares"} em até ${radiusKm} km`}
             </p>
           </div>
 
           {sheet === "full" ? (
             <div data-sheet-list className="mt-4 max-h-[42dvh] space-y-2 overflow-y-auto pr-1">
               {items.length === 0 ? (
-                <p className="rounded-2xl bg-secondary p-4 text-center text-sm text-muted-foreground">Nenhum lugar encontrado. Mova o mapa, aumente o raio ou limpe a busca.</p>
+                <p className="rounded-2xl bg-secondary p-4 text-center text-sm text-muted-foreground">
+                  {searching ? "Nenhum lugar encontrado para essa busca. Tente outro termo." : "Nenhum lugar encontrado. Mova o mapa, aumente o raio ou limpe a busca."}
+                </p>
               ) : (
                 items.map((place) => (
                   <button
@@ -358,7 +445,7 @@ function Explorar() {
             <div>
               <p className="mb-2 font-semibold">Raio de busca: {f.radius} km</p>
               <Slider min={1} max={50} step={1} value={[f.radius]} onValueChange={([value]) => setF({ ...f, radius: value ?? 20 })} aria-label="Raio de busca" />
-              <p className="mt-2 text-xs text-muted-foreground">A busca por proximidade do Google vai até 50 km.</p>
+              <p className="mt-2 text-xs text-muted-foreground">A busca por proximidade do Google vai até 50 km. Na busca por texto, o raio não limita o resultado.</p>
             </div>
             <div>
               <p className="mb-2 font-semibold">Mais opções</p>
