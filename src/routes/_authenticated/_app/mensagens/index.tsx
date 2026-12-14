@@ -1,11 +1,12 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Check, MessageCircle, Plus, Users } from "lucide-react";
+import { Check, MessageCircle, Plus } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { EmptyState, ErrorBlock, LoadingBlock, PageHeader } from "@/components/rulis/common";
+import { GroupAvatars } from "@/components/rulis/GroupAvatars";
 import { conversationName, threadsQuery, type DmThread } from "@/lib/chat";
 import { firstName, initials, rpc, tribeQuery, useAvatarMap } from "@/lib/tribe";
 import { useProfileId } from "@/hooks/use-profile-id";
@@ -92,14 +93,19 @@ function Mensagens() {
           {list.map((t: DmThread) => {
             const name = conversationName(t, meId);
             const preview = t.last_share ? "Compartilhou um lugar" : t.last_body ?? "";
-            const first = t.members.find((m) => m.id !== meId) ?? t.members[0];
+            const others = t.members.filter((m) => m.id !== meId);
+            const first = others[0] ?? t.members[0];
             const url = !t.is_group && first?.avatar_url ? avatars[first.avatar_url] : undefined;
             return (
               <li key={t.id}>
                 <Link to={"/mensagens/$id" as never} params={{ id: t.id } as never} className="flex items-center gap-3 rounded-3xl bg-card p-3.5 shadow-card transition hover:shadow-float">
-                  <span className="grid size-12 shrink-0 place-items-center overflow-hidden rounded-full bg-primary-soft text-sm font-bold text-primary">
-                    {t.is_group ? <Users className="size-5" /> : url ? <img src={url} alt="" className="size-full object-cover" referrerPolicy="no-referrer" /> : initials(first?.full_name)}
-                  </span>
+                  {t.is_group ? (
+                    <GroupAvatars people={others} avatars={avatars} size={48} />
+                  ) : (
+                    <span className="grid size-12 shrink-0 place-items-center overflow-hidden rounded-full bg-primary-soft text-sm font-bold text-primary">
+                      {url ? <img src={url} alt="" className="size-full object-cover" referrerPolicy="no-referrer" /> : initials(first?.full_name)}
+                    </span>
+                  )}
                   <span className="min-w-0 flex-1">
                     <span className="flex items-center justify-between gap-2">
                       <span className={cn("truncate text-sm", t.unread > 0 ? "font-bold" : "font-semibold")}>{name}</span>
