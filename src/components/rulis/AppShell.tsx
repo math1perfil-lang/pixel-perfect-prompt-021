@@ -61,7 +61,7 @@ export function useSignOut() {
 /** Um ícone da barra inferior: círculo escuro quando ativo, com o traço laranja logo abaixo. */
 function NavItem({ to, label, icon: Icon }: { to: "/inicio" | "/explorar" | "/agenda" | "/social"; label: string; icon: LucideIcon }) {
   return (
-    <Link to={to} aria-label={label} className="relative grid place-items-center">
+    <Link to={to} aria-label={label} preload="intent" className="relative grid place-items-center">
       {({ isActive }) => (
         <>
           <span
@@ -81,7 +81,7 @@ function NavItem({ to, label, icon: Icon }: { to: "/inicio" | "/explorar" | "/ag
 /** Ícone do topo com contador vermelho (mensagens ou notificações não lidas). */
 function HeaderIcon({ to, label, icon: Icon, count }: { to: "/mensagens" | "/notificacoes"; label: string; icon: LucideIcon; count: number }) {
   return (
-    <Link to={to} aria-label={count > 0 ? `${label}, ${count} novas` : label} className="relative grid size-10 place-items-center rounded-full bg-card text-foreground shadow-card">
+    <Link to={to} preload="intent" aria-label={count > 0 ? `${label}, ${count} novas` : label} className="relative grid size-10 place-items-center rounded-full bg-card text-foreground shadow-card">
       <Icon className="size-4" />
       {count > 0 && (
         <span className="absolute -right-1 -top-1 grid min-w-5 place-items-center rounded-full bg-destructive px-1 text-[11px] font-bold leading-5 text-white">
@@ -99,8 +99,8 @@ export function AppShell({ children }: { children: ReactNode }) {
   const notifUnread = useQuery(unreadNotificationsQuery).data ?? 0;
   const avatars = useAvatarMap([profile?.avatar_url]);
   const avatarUrl = profile?.avatar_url ? avatars[profile.avatar_url] : undefined;
-  const pathname = useRouterState({ select: (s) => s.location.pathname });
-  // Dentro de uma conversa, a barra de menus some: a caixa de texto ocupa o seu lugar.
+  // resolvedLocation só muda quando a nova tela já foi montada: a barra reaparece na lista, não antes.
+  const pathname = useRouterState({ select: (s) => s.resolvedLocation?.pathname ?? s.location.pathname });
   const inChat = /^\/mensagens\/[^/]+$/.test(pathname);
   const signOut = useSignOut();
   const linkBase =
@@ -134,7 +134,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         </Link>
         <nav className="flex flex-col gap-1" aria-label="Principal">
           {MAIN.map((i) => (
-            <Link key={i.to} to={i.to} className={linkBase} activeProps={{ className: linkActive }}>
+            <Link key={i.to} to={i.to} preload="intent" className={linkBase} activeProps={{ className: linkActive }}>
               <i.icon className="size-5" /> {i.label}
             </Link>
           ))}
@@ -142,12 +142,12 @@ export function AppShell({ children }: { children: ReactNode }) {
         <p className="mb-2 mt-8 px-3.5 text-[11px] font-medium uppercase tracking-[0.16em] text-muted-foreground">Recursos</p>
         <nav className="flex flex-col gap-1" aria-label="Recursos">
           {EXTRA.map((i) => (
-            <Link key={i.to} to={i.to} className={linkBase} activeProps={{ className: linkActive }}>
+            <Link key={i.to} to={i.to} preload="intent" className={linkBase} activeProps={{ className: linkActive }}>
               <i.icon className="size-5" /> {i.label}
             </Link>
           ))}
           {isAdmin && (
-            <Link to="/admin" className={linkBase} activeProps={{ className: linkActive }}>
+            <Link to="/admin" preload="intent" className={linkBase} activeProps={{ className: linkActive }}>
               <Shield className="size-5" /> Administração
             </Link>
           )}
@@ -159,13 +159,13 @@ export function AppShell({ children }: { children: ReactNode }) {
 
       {/* Mobile top row: logo à esquerda; à direita, mensagens, notificações e o perfil com a foto */}
       <header className="relative z-20 flex items-center justify-between px-5 pb-2 pt-safe lg:hidden">
-        <Link to="/inicio">
+        <Link to="/inicio" preload="intent">
           <Logo />
         </Link>
         <div className="flex items-center gap-2">
           <HeaderIcon to="/mensagens" label="Mensagens" icon={MessageCircle} count={chatUnread} />
           <HeaderIcon to="/notificacoes" label="Notificações" icon={Bell} count={notifUnread} />
-          <Link to="/perfil" aria-label="Meu perfil" className="grid size-10 place-items-center overflow-hidden rounded-full bg-ink text-ink-foreground shadow-card">
+          <Link to="/perfil" preload="intent" aria-label="Meu perfil" className="grid size-10 place-items-center overflow-hidden rounded-full bg-ink text-ink-foreground shadow-card">
             {avatarUrl ? <img src={avatarUrl} alt="" className="size-full object-cover" referrerPolicy="no-referrer" /> : <User className="size-4" />}
           </Link>
         </div>
@@ -191,6 +191,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             <Link
               to="/agora"
               aria-label="RULIS Agora"
+              preload="intent"
               className="grid size-11 place-items-center rounded-full bg-sunset text-primary-foreground shadow-glow transition active:scale-95"
             >
               <Plus className="size-6 stroke-[2.5]" />
