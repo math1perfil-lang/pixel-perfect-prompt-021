@@ -2,12 +2,13 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowLeft, Check, MapPin, Plus, Search, Send, Star, UserPlus, Users } from "lucide-react";
+import { ArrowLeft, Check, MapPin, Plus, Search, Send, Star, UserPlus } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { ErrorBlock, LoadingBlock } from "@/components/rulis/common";
+import { GroupAvatars } from "@/components/rulis/GroupAvatars";
 import { useFavorites } from "@/lib/favorites";
 import { conversationName, messagesQuery, threadsQuery, type SharePlace } from "@/lib/chat";
 import { getPlacePhotoUrl } from "@/lib/google-places.functions";
@@ -80,6 +81,7 @@ function Conversa() {
   const thread = threads.data?.find((t) => t.id === id);
   const title = thread ? conversationName(thread, meId) : "Conversa";
   const other = thread?.members.find((m) => m.id !== meId) ?? null;
+  const othersInThread = (thread?.members ?? []).filter((m) => m.id !== meId);
   const memberIds = new Set((thread?.members ?? []).map((m) => m.id));
   const candidates = (tribe.data?.members ?? []).filter((m) => !memberIds.has(m.id));
   const avatars = useAvatarMap([...(thread?.members ?? []).map((m) => m.avatar_url), ...candidates.map((m) => m.avatar_url)]);
@@ -153,9 +155,13 @@ function Conversa() {
         <Link to="/mensagens" aria-label="Voltar" preload="intent" className="grid size-9 shrink-0 place-items-center rounded-full bg-background">
           <ArrowLeft className="size-4" />
         </Link>
-        <span className="grid size-10 shrink-0 place-items-center overflow-hidden rounded-full bg-primary-soft text-xs font-bold text-primary">
-          {thread?.is_group ? <Users className="size-4" /> : otherAvatar ? <img src={otherAvatar} alt="" className="size-full object-cover" referrerPolicy="no-referrer" /> : initials(other?.full_name)}
-        </span>
+        {thread?.is_group ? (
+          <GroupAvatars people={othersInThread} avatars={avatars} size={40} />
+        ) : (
+          <span className="grid size-10 shrink-0 place-items-center overflow-hidden rounded-full bg-primary-soft text-xs font-bold text-primary">
+            {otherAvatar ? <img src={otherAvatar} alt="" className="size-full object-cover" referrerPolicy="no-referrer" /> : initials(other?.full_name)}
+          </span>
+        )}
         <div className="min-w-0 flex-1">
           <p className="truncate font-semibold">{title}</p>
           <p className="truncate text-xs text-muted-foreground">
@@ -266,30 +272,29 @@ function Conversa() {
       {/* Convidar mais membros da tribo para a conversa */}
       <Sheet open={addOpen} onOpenChange={(o) => { setAddOpen(o); if (!o) setAdding([]); }}>
         <SheetContent side="bottom" className="max-h-[85dvh] overflow-y-auto rounded-t-[2rem]">
-          <SheetHeader>
-            <SheetTitle className="font-display text-2xl">Convidar para a conversa</SheetTitle>
+          <SheetHeader className="px-4 pb-3 pt-2 text-center">
+            <SheetTitle className="text-center font-display text-2xl">Convidar para a conversa</SheetTitle>
+            {candidates.length === 0 && <p className="mt-2 text-sm text-muted-foreground">Todo mundo da sua tribo já está nesta conversa.</p>}
           </SheetHeader>
           <div className="space-y-2 px-4 pb-8">
-            {candidates.length === 0 ? (
-              <p className="text-sm text-muted-foreground">Todo mundo da sua tribo já está nesta conversa.</p>
-            ) : (
-              candidates.map((m) => {
-                const on = adding.includes(m.id);
-                const url = m.avatar_url ? avatars[m.avatar_url] : undefined;
-                return (
-                  <button key={m.id} type="button" aria-pressed={on} onClick={() => setAdding((cur) => (cur.includes(m.id) ? cur.filter((x) => x !== m.id) : [...cur, m.id]))} className={cn("flex w-full items-center gap-3 rounded-2xl border bg-card p-3 text-left", on && "border-primary bg-primary-soft")}>
-                    <span className="grid size-10 place-items-center overflow-hidden rounded-full bg-primary-soft text-xs font-bold text-primary">
-                      {url ? <img src={url} alt="" className="size-full object-cover" referrerPolicy="no-referrer" /> : initials(m.full_name)}
-                    </span>
-                    <span className="min-w-0 flex-1 truncate font-semibold">{m.full_name}</span>
-                    {on && <Check className="size-4 text-primary" />}
-                  </button>
-                );
-              })
+            {candidates.map((m) => {
+              const on = adding.includes(m.id);
+              const url = m.avatar_url ? avatars[m.avatar_url] : undefined;
+              return (
+                <button key={m.id} type="button" aria-pressed={on} onClick={() => setAdding((cur) => (cur.includes(m.id) ? cur.filter((x) => x !== m.id) : [...cur, m.id]))} className={cn("flex w-full items-center gap-3 rounded-2xl border bg-card p-3 text-left", on && "border-primary bg-primary-soft")}>
+                  <span className="grid size-10 place-items-center overflow-hidden rounded-full bg-primary-soft text-xs font-bold text-primary">
+                    {url ? <img src={url} alt="" className="size-full object-cover" referrerPolicy="no-referrer" /> : initials(m.full_name)}
+                  </span>
+                  <span className="min-w-0 flex-1 truncate font-semibold">{m.full_name}</span>
+                  {on && <Check className="size-4 text-primary" />}
+                </button>
+              );
+            })}
+            {candidates.length > 0 && (
+              <Button variant="hero" className="w-full" disabled={sending || adding.length === 0} onClick={addMembers}>
+                {adding.length === 0 ? "Escolha quem convidar" : `Adicionar ${adding.length} ${adding.length === 1 ? "pessoa" : "pessoas"}`}
+              </Button>
             )}
-            <Button variant="hero" className="w-full" disabled={sending || adding.length === 0} onClick={addMembers}>
-              {adding.length === 0 ? "Escolha quem convidar" : `Adicionar ${adding.length} ${adding.length === 1 ? "pessoa" : "pessoas"}`}
-            </Button>
           </div>
         </SheetContent>
       </Sheet>
