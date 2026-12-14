@@ -22,7 +22,7 @@ export const Route = createFileRoute("/_authenticated/_app/mensagens/$id")({
   component: Conversa,
 });
 
-/** Tela da conversa: ocupa tudo (sem logo, perfil nem barra de menus). Só a barra do topo e a caixa de texto ficam por cima. */
+/** Tela da conversa: ocupa tudo (sem logo, perfil nem barra de menus). */
 function FullScreenChat({ children }: { children: ReactNode }) {
   const [mounted, setMounted] = useState(false);
   useEffect(() => setMounted(true), []);
@@ -138,6 +138,7 @@ function Conversa() {
   const results = placeResults.data?.places ?? [];
   const list = msgs.data ?? [];
 
+  // Barra do topo: as mensagens somem exatamente na borda inferior dela.
   const topBar = (
     <div className="absolute inset-x-0 top-0 z-20 px-4 pb-2 pt-[calc(env(safe-area-inset-top,0px)+0.75rem)]">
       <div className="flex items-center gap-3 rounded-3xl bg-card p-3 shadow-card">
@@ -160,9 +161,10 @@ function Conversa() {
     </div>
   );
 
+  // Caixa de texto: as mensagens somem exatamente na borda superior dela.
   const composer = (
     <form
-      className="absolute inset-x-0 bottom-0 z-20 px-4 pb-[calc(env(safe-area-inset-bottom,0px)+0.75rem)] pt-2"
+      className="absolute inset-x-0 bottom-0 z-20 bg-transparent px-4 pb-[calc(env(safe-area-inset-bottom,0px)+0.75rem)] pt-2"
       onSubmit={(e) => {
         e.preventDefault();
         void send(text.trim() || null);
@@ -309,15 +311,18 @@ function Conversa() {
 
   return (
     <FullScreenChat>
-      {/* Mensagens: rolam por baixo da barra do topo e da caixa de texto, que as escondem */}
-      <div className="absolute inset-0 overflow-y-auto px-4 pb-32 pt-[calc(env(safe-area-inset-top,0px)+5.5rem)]">
+      {/*
+        Área das mensagens: começa exatamente na borda de baixo da barra do topo e termina na borda de cima
+        da caixa de texto. Por isso o texto some atrás do card do topo e atrás da caixa, como no Instagram.
+      */}
+      <div className="absolute inset-x-0 overflow-y-auto px-4 top-[calc(env(safe-area-inset-top,0px)+5.5rem)] bottom-[calc(env(safe-area-inset-bottom,0px)+5.25rem)]">
         {list.length === 0 && <p className="py-10 text-center text-sm text-muted-foreground">Comece a conversa. Diga oi ou compartilhe um lugar.</p>}
-        <div className="space-y-4">
+        <div className="flex flex-col pb-2">
           {list.map((m, i) => {
             const mine = m.sender_id === meId;
             const sameAsPrev = i > 0 && list[i - 1]!.sender_id === m.sender_id;
             return (
-              <div key={m.id} className={cn("flex flex-col", mine ? "items-end" : "items-start", sameAsPrev ? "mt-0.5" : "mt-3")}>
+              <div key={m.id} className={cn("flex flex-col", mine ? "items-end" : "items-start", i === 0 ? "" : sameAsPrev ? "mt-1" : "mt-4")}>
                 {!mine && thread?.is_group && !sameAsPrev && <span className="mb-1 px-2 text-[11px] font-semibold text-muted-foreground">{nameOf.get(m.sender_id) ?? "Membro"}</span>}
                 {m.share_kind === "place" && m.share_payload ? (
                   <SharedPlaceCard place={m.share_payload} />
