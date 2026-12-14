@@ -8,6 +8,8 @@ export type PlaceSearchResult = {
   id: string;
   name: string;
   address: string | null;
+  lat: number | null;
+  lng: number | null;
   rating: number | null;
   ratingCount: number | null;
   type: string | null;
@@ -29,6 +31,7 @@ const responseSchema = z.object({
         displayName: z.object({ text: z.string() }).optional(),
         formattedAddress: z.string().optional(),
         shortFormattedAddress: z.string().optional(),
+        location: z.object({ latitude: z.number(), longitude: z.number() }).optional(),
         rating: z.number().optional(),
         userRatingCount: z.number().optional(),
         primaryTypeDisplayName: z.object({ text: z.string() }).optional(),
@@ -44,6 +47,7 @@ const FIELD_MASK = [
   "places.displayName",
   "places.formattedAddress",
   "places.shortFormattedAddress",
+  "places.location",
   "places.rating",
   "places.userRatingCount",
   "places.primaryTypeDisplayName",
@@ -51,7 +55,10 @@ const FIELD_MASK = [
   "places.photos",
 ].join(",");
 
-/** Busca livre de locais (restaurantes, trilhas, bares, praias…) perto de um ponto, para compartilhar numa conversa. */
+/**
+ * Busca livre de locais em qualquer cidade ("trilhas em Garopaba", "restaurantes em Balneário Camboriú").
+ * O ponto de partida só dá preferência aos resultados mais próximos; não limita a busca.
+ */
 export const searchPlacesText = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((data) => input.parse(data))
@@ -72,7 +79,7 @@ export const searchPlacesText = createServerFn({ method: "POST" })
         textQuery: data.query,
         languageCode: "pt-BR",
         regionCode: "BR",
-        maxResultCount: 10,
+        maxResultCount: 15,
         locationBias: { circle: { center: { latitude: data.lat, longitude: data.lng }, radius: 30000 } },
       }),
     });
@@ -87,6 +94,8 @@ export const searchPlacesText = createServerFn({ method: "POST" })
         id: p.id,
         name: p.displayName?.text ?? "Lugar sem nome",
         address: p.shortFormattedAddress ?? p.formattedAddress ?? null,
+        lat: p.location?.latitude ?? null,
+        lng: p.location?.longitude ?? null,
         rating: p.rating ?? null,
         ratingCount: p.userRatingCount ?? null,
         type: p.primaryTypeDisplayName?.text ?? null,
