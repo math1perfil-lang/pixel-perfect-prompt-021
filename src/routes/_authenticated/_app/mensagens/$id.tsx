@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowLeft, Check, MapPin, Plus, Search, Send, Star, UserPlus, Users } from "lucide-react";
@@ -20,6 +21,14 @@ export const Route = createFileRoute("/_authenticated/_app/mensagens/$id")({
   head: () => ({ meta: [{ title: "Conversa — RULIS" }] }),
   component: Conversa,
 });
+
+/** Tela da conversa: ocupa tudo (sem logo, perfil nem barra de menus). Só a barra do topo e a caixa de texto ficam por cima. */
+function FullScreenChat({ children }: { children: ReactNode }) {
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => setMounted(true), []);
+  if (!mounted) return null;
+  return createPortal(<div className="fixed inset-0 z-50 overflow-hidden bg-background bg-canvas lg:left-64">{children}</div>, document.body);
+}
 
 function SharedPlaceCard({ place }: { place: SharePlace }) {
   const photo = useQuery({
@@ -126,15 +135,11 @@ function Conversa() {
     }
   }
 
-  if (msgs.isLoading) return <LoadingBlock />;
-  if (msgs.error) return <ErrorBlock error={msgs.error} onRetry={() => msgs.refetch()} />;
-
   const results = placeResults.data?.places ?? [];
   const list = msgs.data ?? [];
 
-  return (
-    <div className="space-y-3 pb-40">
-      {/* Cabeçalho da conversa, com a foto de quem você está conversando */}
+  const topBar = (
+    <div className="absolute inset-x-0 top-0 z-20 px-4 pb-2 pt-[calc(env(safe-area-inset-top,0px)+0.75rem)]">
       <div className="flex items-center gap-3 rounded-3xl bg-card p-3 shadow-card">
         <Link to="/mensagens" aria-label="Voltar" preload="intent" className="grid size-9 shrink-0 place-items-center rounded-full bg-background">
           <ArrowLeft className="size-4" />
@@ -152,35 +157,18 @@ function Conversa() {
           <UserPlus className="size-4" />
         </button>
       </div>
+    </div>
+  );
 
-      {/* Mensagens: mais espaço entre quem envia e quem recebe, para não misturar os balões */}
-      <div className="max-h-[calc(100dvh-17rem)] min-h-[40dvh] space-y-4 overflow-y-auto rounded-3xl bg-background/60 p-3">
-        {list.length === 0 && <p className="py-10 text-center text-sm text-muted-foreground">Comece a conversa. Diga oi ou compartilhe um lugar.</p>}
-        {list.map((m, i) => {
-          const mine = m.sender_id === meId;
-          const sameAsPrev = i > 0 && list[i - 1]!.sender_id === m.sender_id;
-          return (
-            <div key={m.id} className={cn("flex flex-col", mine ? "items-end" : "items-start", sameAsPrev ? "mt-1.5" : "mt-4")}>
-              {!mine && thread?.is_group && !sameAsPrev && <span className="mb-1 px-2 text-[11px] font-semibold text-muted-foreground">{nameOf.get(m.sender_id) ?? "Membro"}</span>}
-              {m.share_kind === "place" && m.share_payload ? (
-                <SharedPlaceCard place={m.share_payload} />
-              ) : (
-                <p className={cn("max-w-[78%] whitespace-pre-wrap break-words rounded-3xl px-4 py-2 text-sm", mine ? "rounded-br-md bg-ink text-ink-foreground" : "rounded-bl-md bg-card shadow-card")}>{m.body}</p>
-              )}
-            </div>
-          );
-        })}
-        <div ref={bottom} />
-      </div>
-
-      {/* Caixa de texto: fixa no lugar da barra de menus (que some dentro da conversa) */}
-      <form
-        className="fixed inset-x-0 bottom-[calc(env(safe-area-inset-bottom,0px)+0.75rem)] z-40 mx-auto flex w-[min(92vw,30rem)] items-center gap-2 rounded-full border bg-card p-1.5 shadow-float"
-        onSubmit={(e) => {
-          e.preventDefault();
-          void send(text.trim() || null);
-        }}
-      >
+  const composer = (
+    <form
+      className="absolute inset-x-0 bottom-0 z-20 px-4 pb-[calc(env(safe-area-inset-bottom,0px)+0.75rem)] pt-2"
+      onSubmit={(e) => {
+        e.preventDefault();
+        void send(text.trim() || null);
+      }}
+    >
+      <div className="mx-auto flex w-full max-w-[30rem] items-center gap-2 rounded-full border bg-card p-1.5 shadow-float">
         <button type="button" aria-label="Compartilhar um lugar" onClick={() => setShareOpen(true)} className="grid size-10 shrink-0 place-items-center rounded-full bg-primary-soft text-primary">
           <Plus className="size-5" />
         </button>
@@ -188,8 +176,12 @@ function Conversa() {
         <button type="submit" disabled={sending || !text.trim()} aria-label="Enviar" className="grid size-10 shrink-0 place-items-center rounded-full bg-ink text-ink-foreground disabled:opacity-40">
           <Send className="size-4" />
         </button>
-      </form>
+      </div>
+    </form>
+  );
 
+  const sheets = (
+    <>
       {/* Compartilhar um lugar: busca livre (restaurantes, trilhas, bares…) e favoritos */}
       <Sheet open={shareOpen} onOpenChange={setShareOpen}>
         <SheetContent side="bottom" className="max-h-[85dvh] overflow-y-auto rounded-t-[2rem]">
@@ -291,6 +283,57 @@ function Conversa() {
           </div>
         </SheetContent>
       </Sheet>
-    </div>
+    </>
+  );
+
+  if (msgs.isLoading) {
+    return (
+      <FullScreenChat>
+        {topBar}
+        <div className="absolute inset-0 grid place-items-center pt-24">
+          <LoadingBlock />
+        </div>
+      </FullScreenChat>
+    );
+  }
+  if (msgs.error) {
+    return (
+      <FullScreenChat>
+        {topBar}
+        <div className="absolute inset-x-4 top-28">
+          <ErrorBlock error={msgs.error} onRetry={() => msgs.refetch()} />
+        </div>
+      </FullScreenChat>
+    );
+  }
+
+  return (
+    <FullScreenChat>
+      {/* Mensagens: rolam por baixo da barra do topo e da caixa de texto, que as escondem */}
+      <div className="absolute inset-0 overflow-y-auto px-4 pb-32 pt-[calc(env(safe-area-inset-top,0px)+5.5rem)]">
+        {list.length === 0 && <p className="py-10 text-center text-sm text-muted-foreground">Comece a conversa. Diga oi ou compartilhe um lugar.</p>}
+        <div className="space-y-4">
+          {list.map((m, i) => {
+            const mine = m.sender_id === meId;
+            const sameAsPrev = i > 0 && list[i - 1]!.sender_id === m.sender_id;
+            return (
+              <div key={m.id} className={cn("flex flex-col", mine ? "items-end" : "items-start", sameAsPrev ? "mt-0.5" : "mt-3")}>
+                {!mine && thread?.is_group && !sameAsPrev && <span className="mb-1 px-2 text-[11px] font-semibold text-muted-foreground">{nameOf.get(m.sender_id) ?? "Membro"}</span>}
+                {m.share_kind === "place" && m.share_payload ? (
+                  <SharedPlaceCard place={m.share_payload} />
+                ) : (
+                  <p className={cn("max-w-[78%] whitespace-pre-wrap break-words rounded-3xl px-4 py-2 text-sm", mine ? "rounded-br-md bg-ink text-ink-foreground" : "rounded-bl-md bg-card shadow-card")}>{m.body}</p>
+                )}
+              </div>
+            );
+          })}
+        </div>
+        <div ref={bottom} />
+      </div>
+
+      {topBar}
+      {composer}
+      {sheets}
+    </FullScreenChat>
   );
 }
