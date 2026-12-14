@@ -30,7 +30,7 @@ function SharedPlaceCard({ place }: { place: SharePlace }) {
     retry: false,
   });
   return (
-    <Link to={"/lugar/$id" as never} params={{ id: place.id } as never} className="block w-64 overflow-hidden rounded-2xl bg-card text-foreground shadow-card">
+    <Link to={"/lugar/$id" as never} params={{ id: place.id } as never} preload="intent" className="block w-64 overflow-hidden rounded-2xl bg-card text-foreground shadow-card">
       {photo.data?.url && <img src={photo.data.url} alt="" className="h-28 w-full object-cover" referrerPolicy="no-referrer" />}
       <div className="p-3">
         <p className="flex items-center gap-1 text-[11px] font-semibold uppercase tracking-wider text-primary">
@@ -130,12 +130,13 @@ function Conversa() {
   if (msgs.error) return <ErrorBlock error={msgs.error} onRetry={() => msgs.refetch()} />;
 
   const results = placeResults.data?.places ?? [];
+  const list = msgs.data ?? [];
 
   return (
     <div className="space-y-3 pb-40">
       {/* Cabeçalho da conversa, com a foto de quem você está conversando */}
       <div className="flex items-center gap-3 rounded-3xl bg-card p-3 shadow-card">
-        <Link to="/mensagens" aria-label="Voltar" className="grid size-9 shrink-0 place-items-center rounded-full bg-background">
+        <Link to="/mensagens" aria-label="Voltar" preload="intent" className="grid size-9 shrink-0 place-items-center rounded-full bg-background">
           <ArrowLeft className="size-4" />
         </Link>
         <span className="grid size-10 shrink-0 place-items-center overflow-hidden rounded-full bg-primary-soft text-xs font-bold text-primary">
@@ -152,14 +153,15 @@ function Conversa() {
         </button>
       </div>
 
-      {/* Mensagens */}
-      <div className="max-h-[calc(100dvh-17rem)] min-h-[40dvh] space-y-2 overflow-y-auto rounded-3xl bg-background/60 p-3">
-        {(msgs.data ?? []).length === 0 && <p className="py-10 text-center text-sm text-muted-foreground">Comece a conversa. Diga oi ou compartilhe um lugar.</p>}
-        {(msgs.data ?? []).map((m) => {
+      {/* Mensagens: mais espaço entre quem envia e quem recebe, para não misturar os balões */}
+      <div className="max-h-[calc(100dvh-17rem)] min-h-[40dvh] space-y-4 overflow-y-auto rounded-3xl bg-background/60 p-3">
+        {list.length === 0 && <p className="py-10 text-center text-sm text-muted-foreground">Comece a conversa. Diga oi ou compartilhe um lugar.</p>}
+        {list.map((m, i) => {
           const mine = m.sender_id === meId;
+          const sameAsPrev = i > 0 && list[i - 1]!.sender_id === m.sender_id;
           return (
-            <div key={m.id} className={cn("flex flex-col", mine ? "items-end" : "items-start")}>
-              {!mine && thread?.is_group && <span className="mb-0.5 px-2 text-[11px] font-semibold text-muted-foreground">{nameOf.get(m.sender_id) ?? "Membro"}</span>}
+            <div key={m.id} className={cn("flex flex-col", mine ? "items-end" : "items-start", sameAsPrev ? "mt-1.5" : "mt-4")}>
+              {!mine && thread?.is_group && !sameAsPrev && <span className="mb-1 px-2 text-[11px] font-semibold text-muted-foreground">{nameOf.get(m.sender_id) ?? "Membro"}</span>}
               {m.share_kind === "place" && m.share_payload ? (
                 <SharedPlaceCard place={m.share_payload} />
               ) : (
