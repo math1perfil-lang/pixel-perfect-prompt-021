@@ -22,6 +22,14 @@ export const Route = createFileRoute("/_authenticated/_app/mensagens/$id")({
   component: Conversa,
 });
 
+/** Mensagem só com emoji (um ou alguns, sem texto): aparece sem balão, só o emoji. */
+const EMOJI_ONLY = /^(?:\p{Extended_Pictographic}|\p{Emoji_Modifier}|\p{Emoji_Component}|\uFE0F|\u200D|\s){1,12}$/u;
+function isEmojiOnly(text: string | null): boolean {
+  if (!text) return false;
+  const t = text.trim();
+  return t.length > 0 && EMOJI_ONLY.test(t) && /\p{Extended_Pictographic}/u.test(t);
+}
+
 /** Tela da conversa: ocupa tudo (sem logo, perfil nem barra de menus). */
 function FullScreenChat({ children }: { children: ReactNode }) {
   const [mounted, setMounted] = useState(false);
@@ -319,13 +327,21 @@ function Conversa() {
         {list.length === 0 && <p className="py-10 text-center text-sm text-muted-foreground">Comece a conversa. Diga oi ou compartilhe um lugar.</p>}
         <div className="flex flex-col pb-2">
           {list.map((m, i) => {
+            const prev = i > 0 ? list[i - 1]! : null;
             const mine = m.sender_id === meId;
-            const sameAsPrev = i > 0 && list[i - 1]!.sender_id === m.sender_id;
+            const isShare = m.share_kind === "place" && !!m.share_payload;
+            const prevIsShare = !!prev && prev.share_kind === "place" && !!prev.share_payload;
+            const sameAsPrev = !!prev && prev.sender_id === m.sender_id;
+            // Entre texto e lugar compartilhado o espaço é maior; entre mensagens de texto do mesmo autor, o menor.
+            const gap = i === 0 ? "" : isShare || prevIsShare ? "mt-4" : sameAsPrev ? "mt-1" : "mt-4";
+            const emojiOnly = !isShare && isEmojiOnly(m.body);
             return (
-              <div key={m.id} className={cn("flex flex-col", mine ? "items-end" : "items-start", i === 0 ? "" : sameAsPrev ? "mt-1" : "mt-4")}>
+              <div key={m.id} className={cn("flex flex-col", mine ? "items-end" : "items-start", gap)}>
                 {!mine && thread?.is_group && !sameAsPrev && <span className="mb-1 px-2 text-[11px] font-semibold text-muted-foreground">{nameOf.get(m.sender_id) ?? "Membro"}</span>}
-                {m.share_kind === "place" && m.share_payload ? (
+                {isShare && m.share_payload ? (
                   <SharedPlaceCard place={m.share_payload} />
+                ) : emojiOnly ? (
+                  <p className="px-1 text-4xl leading-tight">{m.body}</p>
                 ) : (
                   <p className={cn("max-w-[78%] whitespace-pre-wrap break-words rounded-3xl px-4 py-2 text-sm", mine ? "rounded-br-md bg-ink text-ink-foreground" : "rounded-bl-md bg-card shadow-card")}>{m.body}</p>
                 )}
