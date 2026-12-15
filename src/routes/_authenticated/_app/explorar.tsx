@@ -1,18 +1,21 @@
-import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { ClientOnly, createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { ArrowRight, ChevronUp, Heart, Search, SlidersHorizontal, Star, X } from "lucide-react";
+import { ArrowRight, ChevronUp, Heart, Loader2, LocateFixed, Minus, Plus, Search, SlidersHorizontal, Star, X } from "lucide-react";
+import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Slider } from "@/components/ui/slider";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Chip, ErrorBlock, LoadingBlock } from "@/components/rulis/common";
+import type { MapControls } from "@/components/rulis/ActivityMap";
 import { FavoriteButton, FriendFavoriteBadge } from "@/components/rulis/FavoriteButton";
 import { Logo } from "@/components/rulis/Logo";
 import { OriginControl } from "@/components/rulis/WeatherAndOrigin";
 import { useOrigin } from "@/hooks/use-origin";
 import { GROUP_DOT, GROUP_LABEL, GROUPS, type GroupKey } from "@/lib/constants";
 import { useFavorites, useFriendFavorites } from "@/lib/favorites";
+import type { LatLng } from "@/lib/geo";
 import { haversineKm, estimateTravelMinutes } from "@/lib/geo";
 import { km } from "@/lib/format";
 import { clampNearbyRadiusKm, priceLevelWords, type GooglePlace, type MapSearchArea } from "@/lib/google-places";
@@ -153,9 +156,42 @@ function Explorar() {
   const touchStartY = useRef<number | null>(null);
   const touchInList = useRef(false);
   const [mounted, setMounted] = useState(false);
+  const mapApi = useRef<MapControls | null>(null);
+  const [userPos, setUserPos] = useState<LatLng | null>(null);
+  const [locating, setLocating] = useState(false);
 
   // A tela cheia é desenhada direto no <body>, por cima do cabeçalho do app (favoritos, presente e perfil ficam escondidos; o logo fica no canto).
   useEffect(() => setMounted(true), []);
+
+  const onMapReady = useCallback((controls: MapControls) => {
+    mapApi.current = controls;
+  }, []);
+
+  /** Leva o mapa até onde a pessoa está agora, em tempo real, e marca o ponto azul. */
+  function goToMyLocation() {
+    if (!("geolocation" in navigator)) {
+      toast.error("Este aparelho não consegue descobrir a localização.");
+      return;
+    }
+    setLocating(true);
+    navigator.geolocation.getCurrentPosition(
+      (result) => {
+        const here = { lat: result.coords.latitude, lng: result.coords.longitude };
+        setUserPos(here);
+        mapApi.current?.focus(here, 16);
+        setLocating(false);
+      },
+      (error) => {
+        setLocating(false);
+        toast.error(
+          error.code === error.PERMISSION_DENIED
+            ? "Permita o acesso à localização para o app nos ajustes do aparelho."
+            : "Não consegui descobrir onde você está agora. Tente de novo.",
+        );
+      },
+      { enableHighAccuracy: true, timeout: 10_000, maximumAge: 15_000 },
+    );
+  }
 
   const searching = query.length >= 2;
   const searchGroup = searching ? groupForSearch(query) : null;
@@ -263,7 +299,16 @@ function Explorar() {
       <div className="relative min-h-0 flex-1">
         <ClientOnly fallback={<LoadingBlock label="Carregando Google Maps…" />}>
           <Suspense fallback={<LoadingBlock label="Carregando Google Maps…" />}>
-            <ActivityMap items={items} origin={mapCenter} maxRadiusKm={f.radius} selectedId={selected} onSelect={setSelected} onAreaChange={setMapArea} />
+            <ActivityMap
+              items={items}
+              origin={mapCenter}
+              maxRadiusKm={f.radius}
+              selectedId={selected}
+              onSelect={setSelected}
+              onAreaChange={setMapArea}
+              onReady={onMapReady}
+              userPosition={userPos}
+            />
           </Suspense>
         </ClientOnly>
 
@@ -298,10 +343,37 @@ function Explorar() {
           </div>
         )}
 
-        {/* Lugar selecionado: flutua logo acima da folha (a folha cobre os 2,5rem de baixo do mapa) */}
-        {selectedPlace && sheet !== "full" && (
-          <div className="absolute inset-x-3 bottom-[3.75rem] z-10 md:left-auto md:right-4 md:w-[26rem]">
-            <SelectedPlaceCard place={selectedPlace} distanceKm={haversineKm(origin, selectedPlace)} onClose={() => setSelected(null)} />
+        {/*
+          Pilha de baixo, colada na folha (que cobre os 2,5rem finais do mapa): os botões do mapa e, se houver, o cartão do lugar.
+          Como o mapa encolhe ou cresce junto com a folha, os botões sobem e descem com ela, sempre visíveis.
+        */}
+        {sheet !== "full" && (
+          <div className="pointer-events-none absolute inset-x-3 bottom-[3.75rem] z-10 flex flex-col items-end gap-3 md:left-auto md:right-4 md:w-[26rem]">
+            <div className="pointer-events-auto flex flex-col items-end gap-2">
+              <button
+                type="button"
+                onClick={goToMyLocation}
+                disabled={locating}
+                aria-label="Ir para a minha localização"
+                className="grid size-12 place-items-center rounded-full bg-card shadow-float transition active:scale-95 disabled:opacity-70"
+              >
+                {locating ? <Loader2 className="size-5 animate-spin" /> : <LocateFixed className={cn("size-5", userPos && "text-[#2563eb]")} />}
+              </button>
+              <div className="flex flex-col overflow-hidden rounded-full bg-card shadow-float">
+                <button type="button" onClick={() => mapApi.current?.zoomIn()} aria-label="Aproximar" className="grid size-12 place-items-center transition active:bg-muted">
+                  <Plus className="size-5" />
+                </button>
+                <span className="mx-3 block h-px bg-border" aria-hidden="true" />
+                <button type="button" onClick={() => mapApi.current?.zoomOut()} aria-label="Afastar" className="grid size-12 place-items-center transition active:bg-muted">
+                  <Minus className="size-5" />
+                </button>
+              </div>
+            </div>
+            {selectedPlace && (
+              <div className="pointer-events-auto w-full">
+                <SelectedPlaceCard place={selectedPlace} distanceKm={haversineKm(origin, selectedPlace)} onClose={() => setSelected(null)} />
+              </div>
+            )}
           </div>
         )}
       </div>
