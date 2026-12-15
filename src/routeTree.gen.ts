@@ -22,9 +22,11 @@ import { Route as AuthenticatedAppAdminRouteImport } from './routes/_authenticat
 import { Route as AuthenticatedAppAgendaRouteImport } from './routes/_authenticated/_app/agenda'
 import { Route as AuthenticatedAppAgoraRouteImport } from './routes/_authenticated/_app/agora'
 import { Route as AuthenticatedAppExplorarRouteImport } from './routes/_authenticated/_app/explorar'
+import { Route as AuthenticatedAppFavoritosRouteImport } from './routes/_authenticated/_app/favoritos'
 import { Route as AuthenticatedAppFimDeSemanaRouteImport } from './routes/_authenticated/_app/fim-de-semana'
 import { Route as AuthenticatedAppInicioRouteImport } from './routes/_authenticated/_app/inicio'
 import { Route as AuthenticatedAppMeusRolesRouteImport } from './routes/_authenticated/_app/meus-roles'
+import { Route as AuthenticatedAppNotificacoesRouteImport } from './routes/_authenticated/_app/notificacoes'
 import { Route as AuthenticatedAppOrcamentoRouteImport } from './routes/_authenticated/_app/orcamento'
 import { Route as AuthenticatedAppPerfilRouteImport } from './routes/_authenticated/_app/perfil'
 import { Route as AuthenticatedAppSocialRouteImport } from './routes/_authenticated/_app/social'
@@ -32,6 +34,8 @@ import { Route as AuthenticatedAppSurpresaRouteImport } from './routes/_authenti
 import { Route as AuthenticatedAppTempoLivreRouteImport } from './routes/_authenticated/_app/tempo-livre'
 import { Route as AuthenticatedAppAtividadeIdRouteImport } from './routes/_authenticated/_app/atividade.$id'
 import { Route as AuthenticatedAppLugarIdRouteImport } from './routes/_authenticated/_app/lugar.$id'
+import { Route as AuthenticatedAppMensagensIndexRouteImport } from './routes/_authenticated/_app/mensagens/index'
+import { Route as AuthenticatedAppMensagensIdRouteImport } from './routes/_authenticated/_app/mensagens/$id'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -97,6 +101,12 @@ const AuthenticatedAppExplorarRoute =
     path: '/explorar',
     getParentRoute: () => AuthenticatedAppRouteRoute,
   } as any)
+const AuthenticatedAppFavoritosRoute =
+  AuthenticatedAppFavoritosRouteImport.update({
+    id: '/favoritos',
+    path: '/favoritos',
+    getParentRoute: () => AuthenticatedAppRouteRoute,
+  } as any)
 const AuthenticatedAppFimDeSemanaRoute =
   AuthenticatedAppFimDeSemanaRouteImport.update({
     id: '/fim-de-semana',
@@ -112,6 +122,12 @@ const AuthenticatedAppMeusRolesRoute =
   AuthenticatedAppMeusRolesRouteImport.update({
     id: '/meus-roles',
     path: '/meus-roles',
+    getParentRoute: () => AuthenticatedAppRouteRoute,
+  } as any)
+const AuthenticatedAppNotificacoesRoute =
+  AuthenticatedAppNotificacoesRouteImport.update({
+    id: '/notificacoes',
+    path: '/notificacoes',
     getParentRoute: () => AuthenticatedAppRouteRoute,
   } as any)
 const AuthenticatedAppOrcamentoRoute =
@@ -153,6 +169,18 @@ const AuthenticatedAppLugarIdRoute = AuthenticatedAppLugarIdRouteImport.update({
   path: '/lugar/$id',
   getParentRoute: () => AuthenticatedAppRouteRoute,
 } as any)
+const AuthenticatedAppMensagensIndexRoute =
+  AuthenticatedAppMensagensIndexRouteImport.update({
+    id: '/mensagens/',
+    path: '/mensagens/',
+    getParentRoute: () => AuthenticatedAppRouteRoute,
+  } as any)
+const AuthenticatedAppMensagensIdRoute =
+  AuthenticatedAppMensagensIdRouteImport.update({
+    id: '/mensagens/$id',
+    path: '/mensagens/$id',
+    getParentRoute: () => AuthenticatedAppRouteRoute,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -166,9 +194,11 @@ export interface FileRoutesByFullPath {
   '/agenda': typeof AuthenticatedAppAgendaRoute
   '/agora': typeof AuthenticatedAppAgoraRoute
   '/explorar': typeof AuthenticatedAppExplorarRoute
+  '/favoritos': typeof AuthenticatedAppFavoritosRoute
   '/fim-de-semana': typeof AuthenticatedAppFimDeSemanaRoute
   '/inicio': typeof AuthenticatedAppInicioRoute
   '/meus-roles': typeof AuthenticatedAppMeusRolesRoute
+  '/notificacoes': typeof AuthenticatedAppNotificacoesRoute
   '/orcamento': typeof AuthenticatedAppOrcamentoRoute
   '/perfil': typeof AuthenticatedAppPerfilRoute
   '/social': typeof AuthenticatedAppSocialRoute
@@ -176,6 +206,8 @@ export interface FileRoutesByFullPath {
   '/tempo-livre': typeof AuthenticatedAppTempoLivreRoute
   '/atividade/$id': typeof AuthenticatedAppAtividadeIdRoute
   '/lugar/$id': typeof AuthenticatedAppLugarIdRoute
+  '/mensagens/$id': typeof AuthenticatedAppMensagensIdRoute
+  '/mensagens/': typeof AuthenticatedAppMensagensIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -189,9 +221,11 @@ export interface FileRoutesByTo {
   '/agenda': typeof AuthenticatedAppAgendaRoute
   '/agora': typeof AuthenticatedAppAgoraRoute
   '/explorar': typeof AuthenticatedAppExplorarRoute
+  '/favoritos': typeof AuthenticatedAppFavoritosRoute
   '/fim-de-semana': typeof AuthenticatedAppFimDeSemanaRoute
   '/inicio': typeof AuthenticatedAppInicioRoute
   '/meus-roles': typeof AuthenticatedAppMeusRolesRoute
+  '/notificacoes': typeof AuthenticatedAppNotificacoesRoute
   '/orcamento': typeof AuthenticatedAppOrcamentoRoute
   '/perfil': typeof AuthenticatedAppPerfilRoute
   '/social': typeof AuthenticatedAppSocialRoute
@@ -199,6 +233,8 @@ export interface FileRoutesByTo {
   '/tempo-livre': typeof AuthenticatedAppTempoLivreRoute
   '/atividade/$id': typeof AuthenticatedAppAtividadeIdRoute
   '/lugar/$id': typeof AuthenticatedAppLugarIdRoute
+  '/mensagens/$id': typeof AuthenticatedAppMensagensIdRoute
+  '/mensagens': typeof AuthenticatedAppMensagensIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -215,9 +251,11 @@ export interface FileRoutesById {
   '/_authenticated/_app/agenda': typeof AuthenticatedAppAgendaRoute
   '/_authenticated/_app/agora': typeof AuthenticatedAppAgoraRoute
   '/_authenticated/_app/explorar': typeof AuthenticatedAppExplorarRoute
+  '/_authenticated/_app/favoritos': typeof AuthenticatedAppFavoritosRoute
   '/_authenticated/_app/fim-de-semana': typeof AuthenticatedAppFimDeSemanaRoute
   '/_authenticated/_app/inicio': typeof AuthenticatedAppInicioRoute
   '/_authenticated/_app/meus-roles': typeof AuthenticatedAppMeusRolesRoute
+  '/_authenticated/_app/notificacoes': typeof AuthenticatedAppNotificacoesRoute
   '/_authenticated/_app/orcamento': typeof AuthenticatedAppOrcamentoRoute
   '/_authenticated/_app/perfil': typeof AuthenticatedAppPerfilRoute
   '/_authenticated/_app/social': typeof AuthenticatedAppSocialRoute
@@ -225,6 +263,8 @@ export interface FileRoutesById {
   '/_authenticated/_app/tempo-livre': typeof AuthenticatedAppTempoLivreRoute
   '/_authenticated/_app/atividade/$id': typeof AuthenticatedAppAtividadeIdRoute
   '/_authenticated/_app/lugar/$id': typeof AuthenticatedAppLugarIdRoute
+  '/_authenticated/_app/mensagens/$id': typeof AuthenticatedAppMensagensIdRoute
+  '/_authenticated/_app/mensagens/': typeof AuthenticatedAppMensagensIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -240,9 +280,11 @@ export interface FileRouteTypes {
     | '/agenda'
     | '/agora'
     | '/explorar'
+    | '/favoritos'
     | '/fim-de-semana'
     | '/inicio'
     | '/meus-roles'
+    | '/notificacoes'
     | '/orcamento'
     | '/perfil'
     | '/social'
@@ -250,6 +292,8 @@ export interface FileRouteTypes {
     | '/tempo-livre'
     | '/atividade/$id'
     | '/lugar/$id'
+    | '/mensagens/$id'
+    | '/mensagens/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -263,9 +307,11 @@ export interface FileRouteTypes {
     | '/agenda'
     | '/agora'
     | '/explorar'
+    | '/favoritos'
     | '/fim-de-semana'
     | '/inicio'
     | '/meus-roles'
+    | '/notificacoes'
     | '/orcamento'
     | '/perfil'
     | '/social'
@@ -273,6 +319,8 @@ export interface FileRouteTypes {
     | '/tempo-livre'
     | '/atividade/$id'
     | '/lugar/$id'
+    | '/mensagens/$id'
+    | '/mensagens'
   id:
     | '__root__'
     | '/'
@@ -288,9 +336,11 @@ export interface FileRouteTypes {
     | '/_authenticated/_app/agenda'
     | '/_authenticated/_app/agora'
     | '/_authenticated/_app/explorar'
+    | '/_authenticated/_app/favoritos'
     | '/_authenticated/_app/fim-de-semana'
     | '/_authenticated/_app/inicio'
     | '/_authenticated/_app/meus-roles'
+    | '/_authenticated/_app/notificacoes'
     | '/_authenticated/_app/orcamento'
     | '/_authenticated/_app/perfil'
     | '/_authenticated/_app/social'
@@ -298,6 +348,8 @@ export interface FileRouteTypes {
     | '/_authenticated/_app/tempo-livre'
     | '/_authenticated/_app/atividade/$id'
     | '/_authenticated/_app/lugar/$id'
+    | '/_authenticated/_app/mensagens/$id'
+    | '/_authenticated/_app/mensagens/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -403,6 +455,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAppExplorarRouteImport
       parentRoute: typeof AuthenticatedAppRouteRoute
     }
+    '/_authenticated/_app/favoritos': {
+      id: '/_authenticated/_app/favoritos'
+      path: '/favoritos'
+      fullPath: '/favoritos'
+      preLoaderRoute: typeof AuthenticatedAppFavoritosRouteImport
+      parentRoute: typeof AuthenticatedAppRouteRoute
+    }
     '/_authenticated/_app/fim-de-semana': {
       id: '/_authenticated/_app/fim-de-semana'
       path: '/fim-de-semana'
@@ -422,6 +481,13 @@ declare module '@tanstack/react-router' {
       path: '/meus-roles'
       fullPath: '/meus-roles'
       preLoaderRoute: typeof AuthenticatedAppMeusRolesRouteImport
+      parentRoute: typeof AuthenticatedAppRouteRoute
+    }
+    '/_authenticated/_app/notificacoes': {
+      id: '/_authenticated/_app/notificacoes'
+      path: '/notificacoes'
+      fullPath: '/notificacoes'
+      preLoaderRoute: typeof AuthenticatedAppNotificacoesRouteImport
       parentRoute: typeof AuthenticatedAppRouteRoute
     }
     '/_authenticated/_app/orcamento': {
@@ -473,6 +539,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAppLugarIdRouteImport
       parentRoute: typeof AuthenticatedAppRouteRoute
     }
+    '/_authenticated/_app/mensagens/': {
+      id: '/_authenticated/_app/mensagens/'
+      path: '/mensagens'
+      fullPath: '/mensagens/'
+      preLoaderRoute: typeof AuthenticatedAppMensagensIndexRouteImport
+      parentRoute: typeof AuthenticatedAppRouteRoute
+    }
+    '/_authenticated/_app/mensagens/$id': {
+      id: '/_authenticated/_app/mensagens/$id'
+      path: '/mensagens/$id'
+      fullPath: '/mensagens/$id'
+      preLoaderRoute: typeof AuthenticatedAppMensagensIdRouteImport
+      parentRoute: typeof AuthenticatedAppRouteRoute
+    }
   }
 }
 
@@ -481,9 +561,11 @@ interface AuthenticatedAppRouteRouteChildren {
   AuthenticatedAppAgendaRoute: typeof AuthenticatedAppAgendaRoute
   AuthenticatedAppAgoraRoute: typeof AuthenticatedAppAgoraRoute
   AuthenticatedAppExplorarRoute: typeof AuthenticatedAppExplorarRoute
+  AuthenticatedAppFavoritosRoute: typeof AuthenticatedAppFavoritosRoute
   AuthenticatedAppFimDeSemanaRoute: typeof AuthenticatedAppFimDeSemanaRoute
   AuthenticatedAppInicioRoute: typeof AuthenticatedAppInicioRoute
   AuthenticatedAppMeusRolesRoute: typeof AuthenticatedAppMeusRolesRoute
+  AuthenticatedAppNotificacoesRoute: typeof AuthenticatedAppNotificacoesRoute
   AuthenticatedAppOrcamentoRoute: typeof AuthenticatedAppOrcamentoRoute
   AuthenticatedAppPerfilRoute: typeof AuthenticatedAppPerfilRoute
   AuthenticatedAppSocialRoute: typeof AuthenticatedAppSocialRoute
@@ -491,6 +573,8 @@ interface AuthenticatedAppRouteRouteChildren {
   AuthenticatedAppTempoLivreRoute: typeof AuthenticatedAppTempoLivreRoute
   AuthenticatedAppAtividadeIdRoute: typeof AuthenticatedAppAtividadeIdRoute
   AuthenticatedAppLugarIdRoute: typeof AuthenticatedAppLugarIdRoute
+  AuthenticatedAppMensagensIdRoute: typeof AuthenticatedAppMensagensIdRoute
+  AuthenticatedAppMensagensIndexRoute: typeof AuthenticatedAppMensagensIndexRoute
 }
 
 const AuthenticatedAppRouteRouteChildren: AuthenticatedAppRouteRouteChildren = {
@@ -498,9 +582,11 @@ const AuthenticatedAppRouteRouteChildren: AuthenticatedAppRouteRouteChildren = {
   AuthenticatedAppAgendaRoute: AuthenticatedAppAgendaRoute,
   AuthenticatedAppAgoraRoute: AuthenticatedAppAgoraRoute,
   AuthenticatedAppExplorarRoute: AuthenticatedAppExplorarRoute,
+  AuthenticatedAppFavoritosRoute: AuthenticatedAppFavoritosRoute,
   AuthenticatedAppFimDeSemanaRoute: AuthenticatedAppFimDeSemanaRoute,
   AuthenticatedAppInicioRoute: AuthenticatedAppInicioRoute,
   AuthenticatedAppMeusRolesRoute: AuthenticatedAppMeusRolesRoute,
+  AuthenticatedAppNotificacoesRoute: AuthenticatedAppNotificacoesRoute,
   AuthenticatedAppOrcamentoRoute: AuthenticatedAppOrcamentoRoute,
   AuthenticatedAppPerfilRoute: AuthenticatedAppPerfilRoute,
   AuthenticatedAppSocialRoute: AuthenticatedAppSocialRoute,
@@ -508,6 +594,8 @@ const AuthenticatedAppRouteRouteChildren: AuthenticatedAppRouteRouteChildren = {
   AuthenticatedAppTempoLivreRoute: AuthenticatedAppTempoLivreRoute,
   AuthenticatedAppAtividadeIdRoute: AuthenticatedAppAtividadeIdRoute,
   AuthenticatedAppLugarIdRoute: AuthenticatedAppLugarIdRoute,
+  AuthenticatedAppMensagensIdRoute: AuthenticatedAppMensagensIdRoute,
+  AuthenticatedAppMensagensIndexRoute: AuthenticatedAppMensagensIndexRoute,
 }
 
 const AuthenticatedAppRouteRouteWithChildren =
