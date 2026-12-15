@@ -279,8 +279,8 @@ function Home() {
         </div>
       </div>
 
-      {/* Mesmo espaço (gap-4) entre o card do fim de semana e o bloco "Bora jantar?". */}
-      <div className="mt-4">
+      {/* Espaço maior entre o card do fim de semana e o bloco "Bora tomar um café?". */}
+      <div className="mt-7">
         {/* Sugestão do momento (café da manhã, almoço, café da tarde, jantar ou bares). Ocupa o lugar do antigo "Nada dentro do seu raio e orçamento". */}
         <NowSuggestions />
 

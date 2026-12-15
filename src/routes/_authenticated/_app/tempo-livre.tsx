@@ -164,7 +164,7 @@ function TempoLivre() {
 
                 {isOpen ? (
                   <div className="mt-3 rounded-2xl bg-background p-3">
-                    <p className="mb-2 text-xs text-muted-foreground">Repete toda {WEEKDAYS[weekday].toLowerCase()}</p>
+                    <p className="mb-2 text-xs text-muted-foreground">Repete toda {(WEEKDAYS[weekday] ?? "").toLowerCase()}</p>
                     <div className="flex flex-wrap items-center gap-2">
                       <Input type="time" value={draftStart} onChange={(e) => setDraftStart(e.target.value)} className="w-32" aria-label="Início" />
                       <span className="text-sm text-muted-foreground">às</span>
