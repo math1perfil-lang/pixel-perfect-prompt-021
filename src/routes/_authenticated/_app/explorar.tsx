@@ -259,7 +259,7 @@ function Explorar() {
 
   const screen = (
     <div className="fixed inset-0 z-30 flex flex-col bg-background lg:left-64">
-      {/* Mapa em tela cheia (ocupa tudo acima da folha de baixo). */}
+      {/* Mapa em tela cheia: continua POR BAIXO da folha, que o cobre e esconde o seu fim. */}
       <div className="relative min-h-0 flex-1">
         <ClientOnly fallback={<LoadingBlock label="Carregando Google Maps…" />}>
           <Suspense fallback={<LoadingBlock label="Carregando Google Maps…" />}>
@@ -298,17 +298,17 @@ function Explorar() {
           </div>
         )}
 
-        {/* Lugar selecionado: flutua logo acima da folha */}
+        {/* Lugar selecionado: flutua logo acima da folha (a folha cobre os 2,5rem de baixo do mapa) */}
         {selectedPlace && sheet !== "full" && (
-          <div className="absolute inset-x-3 bottom-8 z-10 md:left-auto md:right-4 md:w-[26rem]">
+          <div className="absolute inset-x-3 bottom-[3.75rem] z-10 md:left-auto md:right-4 md:w-[26rem]">
             <SelectedPlaceCard place={selectedPlace} distanceKm={haversineKm(origin, selectedPlace)} onClose={() => setSelected(null)} />
           </div>
         )}
       </div>
 
-      {/* Folha de baixo. Arraste para baixo para minimizar tudo e para cima para voltar. A barra do app flutua por cima. */}
+      {/* Folha de baixo. Sobe 2,5rem por cima do mapa, mais que o raio das pontas, então o mapa preenche os cantos arredondados. */}
       <div
-        className="relative z-20 -mt-5 rounded-t-[2rem] bg-card shadow-[0_-10px_30px_rgba(60,30,20,0.12)]"
+        className="relative z-20 -mt-10 rounded-t-[2rem] bg-card shadow-[0_-10px_30px_rgba(60,30,20,0.12)]"
         onTouchStart={(event) => {
           touchStartY.current = event.touches[0]?.clientY ?? null;
           touchInList.current = (event.target as HTMLElement).closest("[data-sheet-list]") !== null;
