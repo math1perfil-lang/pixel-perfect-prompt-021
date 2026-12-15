@@ -366,6 +366,100 @@ export type Database = {
           },
         ]
       }
+      conversation_members: {
+        Row: {
+          conversation_id: string
+          joined_at: string
+          last_read_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          conversation_id: string
+          joined_at?: string
+          last_read_at?: string
+          user_id: string
+        }
+        Update: {
+          conversation_id?: string
+          joined_at?: string
+          last_read_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "conversation_members_conversation_id_fkey"
+            columns: ["conversation_id"]
+            isOneToOne: false
+            referencedRelation: "conversations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      conversation_messages: {
+        Row: {
+          body: string | null
+          conversation_id: string
+          created_at: string
+          id: string
+          sender_id: string
+          share_kind: string | null
+          share_payload: Json | null
+        }
+        ComputedFields: never
+        Insert: {
+          body?: string | null
+          conversation_id: string
+          created_at?: string
+          id?: string
+          sender_id: string
+          share_kind?: string | null
+          share_payload?: Json | null
+        }
+        Update: {
+          body?: string | null
+          conversation_id?: string
+          created_at?: string
+          id?: string
+          sender_id?: string
+          share_kind?: string | null
+          share_payload?: Json | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "conversation_messages_conversation_id_fkey"
+            columns: ["conversation_id"]
+            isOneToOne: false
+            referencedRelation: "conversations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      conversations: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          id: string
+          is_group: boolean
+          title: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          is_group?: boolean
+          title?: string | null
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          is_group?: boolean
+          title?: string | null
+        }
+        Relationships: []
+      }
       data_sources: {
         Row: {
           created_at: string
@@ -394,6 +488,94 @@ export type Database = {
           name?: string
           notes?: string | null
           url?: string | null
+        }
+        Relationships: []
+      }
+      dm_messages: {
+        Row: {
+          body: string | null
+          created_at: string
+          id: string
+          sender_id: string
+          share_kind: string | null
+          share_payload: Json | null
+          thread_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          body?: string | null
+          created_at?: string
+          id?: string
+          sender_id: string
+          share_kind?: string | null
+          share_payload?: Json | null
+          thread_id: string
+        }
+        Update: {
+          body?: string | null
+          created_at?: string
+          id?: string
+          sender_id?: string
+          share_kind?: string | null
+          share_payload?: Json | null
+          thread_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "dm_messages_thread_id_fkey"
+            columns: ["thread_id"]
+            isOneToOne: false
+            referencedRelation: "dm_threads"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      dm_reads: {
+        Row: {
+          last_read_at: string
+          thread_id: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          last_read_at?: string
+          thread_id: string
+          user_id: string
+        }
+        Update: {
+          last_read_at?: string
+          thread_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "dm_reads_thread_id_fkey"
+            columns: ["thread_id"]
+            isOneToOne: false
+            referencedRelation: "dm_threads"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      dm_threads: {
+        Row: {
+          created_at: string
+          id: string
+          user_a: string
+          user_b: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          user_a: string
+          user_b: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          user_a?: string
+          user_b?: string
         }
         Relationships: []
       }
@@ -493,6 +675,43 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      favorite_places: {
+        Row: {
+          address: string | null
+          created_at: string
+          group_key: string | null
+          id: string
+          maps_url: string | null
+          name: string
+          photo_name: string | null
+          place_id: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          address?: string | null
+          created_at?: string
+          group_key?: string | null
+          id?: string
+          maps_url?: string | null
+          name: string
+          photo_name?: string | null
+          place_id: string
+          user_id?: string
+        }
+        Update: {
+          address?: string | null
+          created_at?: string
+          group_key?: string | null
+          id?: string
+          maps_url?: string | null
+          name?: string
+          photo_name?: string | null
+          place_id?: string
+          user_id?: string
+        }
+        Relationships: []
       }
       itinerary_items: {
         Row: {
@@ -601,6 +820,40 @@ export type Database = {
           },
         ]
       }
+      notifications: {
+        Row: {
+          body: string | null
+          created_at: string
+          id: string
+          kind: string
+          link: string | null
+          read_at: string | null
+          title: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          body?: string | null
+          created_at?: string
+          id?: string
+          kind: string
+          link?: string | null
+          read_at?: string | null
+          title: string
+          user_id: string
+        }
+        Update: {
+          body?: string | null
+          created_at?: string
+          id?: string
+          kind?: string
+          link?: string | null
+          read_at?: string | null
+          title?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       personal_itineraries: {
         Row: {
           created_at: string
@@ -675,6 +928,7 @@ export type Database = {
           plan: string
           share_activities: boolean
           share_availability: boolean
+          share_favorites: boolean
           state: string | null
           terms_accepted_at: string | null
           tribe_visible: boolean
@@ -698,6 +952,7 @@ export type Database = {
           plan?: string
           share_activities?: boolean
           share_availability?: boolean
+          share_favorites?: boolean
           state?: string | null
           terms_accepted_at?: string | null
           tribe_visible?: boolean
@@ -720,6 +975,7 @@ export type Database = {
           plan?: string
           share_activities?: boolean
           share_availability?: boolean
+          share_favorites?: boolean
           state?: string | null
           terms_accepted_at?: string | null
           tribe_visible?: boolean
@@ -1167,7 +1423,52 @@ export type Database = {
         Args: { _active: boolean; _user_id: string }
         Returns: undefined
       }
+      are_in_tribe: { Args: { _a: string; _b: string }; Returns: boolean }
       can_view_avatar: { Args: { _owner: string }; Returns: boolean }
+      conv_add_members: {
+        Args: { _conv: string; _members: string[] }
+        Returns: undefined
+      }
+      conv_create_group: {
+        Args: { _members: string[]; _title: string }
+        Returns: string
+      }
+      conv_list: { Args: Record<PropertyKey, never>; Returns: Json }
+      conv_mark_read: { Args: { _conv: string }; Returns: undefined }
+      conv_messages: { Args: { _conv: string }; Returns: Json }
+      conv_open_direct: { Args: { _other: string }; Returns: string }
+      conv_send: {
+        Args: {
+          _body: string
+          _conv: string
+          _share_kind: string
+          _share_payload: Json
+        }
+        Returns: string
+      }
+      conv_unread_total: { Args: Record<PropertyKey, never>; Returns: number }
+      dm_mark_read: { Args: { _thread: string }; Returns: undefined }
+      dm_messages_get: { Args: { _thread: string }; Returns: Json }
+      dm_send: {
+        Args: {
+          _body: string
+          _share_kind: string
+          _share_payload: Json
+          _thread: string
+        }
+        Returns: string
+      }
+      dm_start: { Args: { _other: string }; Returns: string }
+      dm_threads_list: { Args: Record<PropertyKey, never>; Returns: Json }
+      dm_unread_total: { Args: Record<PropertyKey, never>; Returns: number }
+      friends_favorites: {
+        Args: { _place_ids: string[] }
+        Returns: {
+          full_name: string
+          place_id: string
+          user_id: string
+        }[]
+      }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]
@@ -1175,8 +1476,21 @@ export type Database = {
         }
         Returns: boolean
       }
+      is_conv_member: {
+        Args: { _conv: string; _uid: string }
+        Returns: boolean
+      }
       make_username: { Args: { _name: string }; Returns: string }
       my_role_invites: { Args: Record<PropertyKey, never>; Returns: Json }
+      notifications_list: { Args: Record<PropertyKey, never>; Returns: Json }
+      notifications_mark_all_read: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
+      notifications_unread_count: {
+        Args: Record<PropertyKey, never>
+        Returns: number
+      }
       remove_tribe_connection: { Args: { _id: string }; Returns: undefined }
       respond_role_invite: {
         Args: { _id: string; _status: string }
@@ -1229,6 +1543,7 @@ export type Database = {
           starts: string
         }[]
       }
+      tribe_favorites: { Args: Record<PropertyKey, never>; Returns: Json }
       tribe_free_slots: {
         Args: { _days?: number; _member: string }
         Returns: {
