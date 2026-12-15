@@ -27,6 +27,14 @@ const CLUSTER_PX = 46;
 /** Em zoom igual ou maior que este, nunca agrupa. */
 const NO_CLUSTER_ZOOM = 17;
 
+/** Comandos do mapa para botões feitos pela página (zoom e "minha localização"). */
+export type MapControls = {
+  zoomIn: () => void;
+  zoomOut: () => void;
+  /** Leva o mapa até um ponto, com zoom de rua se estiver longe. */
+  focus: (position: LatLng, minZoom?: number) => void;
+};
+
 let mapsLoader: Promise<typeof google.maps> | null = null;
 
 function loadGoogleMaps(): Promise<typeof google.maps> {
@@ -86,6 +94,8 @@ export default function ActivityMap({
   maxRadiusKm,
   onSelect,
   onAreaChange,
+  onReady,
+  userPosition,
   selectedId,
 }: {
   items: GooglePlace[];
@@ -93,15 +103,21 @@ export default function ActivityMap({
   maxRadiusKm: number;
   onSelect?: (id: string) => void;
   onAreaChange: (area: MapSearchArea) => void;
+  /** Entrega os comandos do mapa assim que ele fica pronto. */
+  onReady?: (controls: MapControls) => void;
+  /** Localização atual da pessoa, mostrada como um ponto azul. */
+  userPosition?: LatLng | null;
   selectedId?: string | null;
 }) {
   const el = useRef<HTMLDivElement>(null);
   const mapRef = useRef<google.maps.Map | null>(null);
   const markersRef = useRef<Map<string, google.maps.Marker>>(new Map());
   const originMarkerRef = useRef<google.maps.Marker | null>(null);
+  const userMarkerRef = useRef<google.maps.Marker | null>(null);
   const circleRef = useRef<google.maps.Circle | null>(null);
   const onSelectRef = useRef(onSelect);
   const onAreaChangeRef = useRef(onAreaChange);
+  const onReadyRef = useRef(onReady);
   const maxRadiusRef = useRef(maxRadiusKm);
   const [ready, setReady] = useState(false);
   // Muda sempre que o mapa fica parado: serve para reagrupar os pontos conforme o zoom.
@@ -111,8 +127,9 @@ export default function ActivityMap({
   useEffect(() => {
     onSelectRef.current = onSelect;
     onAreaChangeRef.current = onAreaChange;
+    onReadyRef.current = onReady;
     maxRadiusRef.current = maxRadiusKm;
-  }, [onSelect, onAreaChange, maxRadiusKm]);
+  }, [onSelect, onAreaChange, onReady, maxRadiusKm]);
 
   const emitArea = useCallback(() => {
     const map = mapRef.current;
@@ -157,9 +174,9 @@ export default function ActivityMap({
           clickableIcons: false,
           mapTypeControl: false,
           streetViewControl: false,
+          // Os botões de zoom e de localização são da própria página: assim sobem e descem junto com a folha de baixo.
           fullscreenControl: false,
-          zoomControl: true,
-          zoomControlOptions: { position: google.maps.ControlPosition.RIGHT_BOTTOM },
+          zoomControl: false,
           // Um dedo arrasta o mapa; dois dedos (pinça) dão zoom, tudo dentro do quadro do mapa.
           gestureHandling: "greedy",
           internalUsageAttributionIds: ["gmp_git_agentskills_v1"],
@@ -173,6 +190,14 @@ export default function ActivityMap({
         });
         setReady(true);
         emitArea();
+        onReadyRef.current?.({
+          zoomIn: () => map.setZoom(Math.min((map.getZoom() ?? 12) + 1, 20)),
+          zoomOut: () => map.setZoom(Math.max((map.getZoom() ?? 12) - 1, 3)),
+          focus: (position, minZoom = 15) => {
+            map.panTo(position);
+            if ((map.getZoom() ?? 12) < minZoom) map.setZoom(minZoom);
+          },
+        });
       })
       .catch((error: unknown) => {
         if (!cancelled) setLoadError(error instanceof Error ? error.message : String(error));
@@ -185,6 +210,7 @@ export default function ActivityMap({
       markersRef.current.forEach((marker) => marker.setMap(null));
       markersRef.current.clear();
       originMarkerRef.current?.setMap(null);
+      userMarkerRef.current?.setMap(null);
       circleRef.current?.setMap(null);
       circleRef.current = null;
       mapRef.current = null;
@@ -214,6 +240,29 @@ export default function ActivityMap({
     });
     map.panTo(origin);
   }, [origin.lat, origin.lng, ready]);
+
+  // Ponto azul da localização atual da pessoa (aparece depois de tocar em "minha localização").
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!ready || !map) return;
+    userMarkerRef.current?.setMap(null);
+    userMarkerRef.current = null;
+    if (!userPosition) return;
+    userMarkerRef.current = new google.maps.Marker({
+      map,
+      position: userPosition,
+      title: "Você está aqui",
+      zIndex: 2,
+      icon: {
+        path: google.maps.SymbolPath.CIRCLE,
+        fillColor: "#2563eb",
+        fillOpacity: 1,
+        strokeColor: "#ffffff",
+        strokeWeight: 3,
+        scale: 8,
+      },
+    });
+  }, [userPosition?.lat, userPosition?.lng, ready]);
 
   useEffect(() => {
     if (ready) emitArea();
