@@ -172,9 +172,11 @@ export default function ActivityMap({
           center: origin,
           zoom: 12,
           clickableIcons: false,
+          // Nenhum botão do Google (zoom, tela cheia, câmera, tipo de mapa, Street View):
+          // os botões de zoom e de localização são da própria página e sobem e descem junto com a folha de baixo.
+          disableDefaultUI: true,
           mapTypeControl: false,
           streetViewControl: false,
-          // Os botões de zoom e de localização são da própria página: assim sobem e descem junto com a folha de baixo.
           fullscreenControl: false,
           zoomControl: false,
           // Um dedo arrasta o mapa; dois dedos (pinça) dão zoom, tudo dentro do quadro do mapa.
