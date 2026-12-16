@@ -419,7 +419,7 @@ function Explorar() {
               <input
                 value={draft}
                 onChange={(event) => setDraft(event.target.value)}
-                placeholder="Buscar: trilhas em Garopaba…"
+                placeholder="ex: trilha, bar, praia"
                 aria-label="Buscar lugares"
                 enterKeyHint="search"
                 tabIndex={sheet === "min" ? -1 : 0}
