@@ -1,7 +1,7 @@
 import { useMemo } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { queryOptions, useQuery } from "@tanstack/react-query";
-import { ArrowRight, Calendar, CalendarClock, CalendarDays, ChevronRight, Clock, Gift, Radar, Star, Sun } from "lucide-react";
+import { ArrowRight, Calendar, CalendarClock, CalendarDays, ChevronRight, Clock, Radar, Scale, Star, Sun } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import intervalSunset from "@/assets/interval-sunset.jpg.asset.json";
 import { ActivityCard } from "@/components/rulis/ActivityCard";
@@ -248,12 +248,13 @@ function Home() {
               </div>
             </div>
           </Link>
-          <Link to="/surpresa" className="relative flex min-h-[7.5rem] flex-col justify-between gap-1 overflow-hidden rounded-[2rem] bg-lagoon-gradient p-4 text-lagoon-foreground shadow-card transition hover:-translate-y-0.5">
-            <Gift className="size-6" />
+          {/* Meu Equilíbrio: como a pessoa vive o tempo além das obrigações. */}
+          <Link to="/equilibrio" className="relative flex min-h-[7.5rem] flex-col justify-between gap-1 overflow-hidden rounded-[2rem] bg-lagoon-gradient p-4 text-lagoon-foreground shadow-card transition hover:-translate-y-0.5">
+            <Scale className="size-6" />
             <div className="min-w-0">
-              <p className="whitespace-nowrap font-display text-[1.05rem] font-extrabold leading-tight">Surpreenda-me</p>
+              <p className="whitespace-nowrap font-display text-[1.05rem] font-extrabold leading-tight">Meu Equilíbrio</p>
               <div className="mt-1 flex items-end justify-between gap-2">
-                <p className="text-sm leading-snug opacity-90">Deixa que a gente escolhe.</p>
+                <p className="text-sm leading-snug opacity-90">Como você vive seu tempo.</p>
                 <span className="grid size-8 shrink-0 place-items-center rounded-full bg-card/70 text-foreground">
                   <ChevronRight className="size-4" />
                 </span>
