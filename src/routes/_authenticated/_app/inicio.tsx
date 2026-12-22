@@ -1,7 +1,7 @@
 import { useMemo } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { queryOptions, useQuery } from "@tanstack/react-query";
-import { ArrowRight, Calendar, CalendarClock, CalendarDays, ChevronRight, Clock, Radar, Scale, Star, Sun } from "lucide-react";
+import { ArrowRight, Calendar, CalendarClock, CalendarDays, ChevronRight, Clock, Radar, Star, Sun } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import intervalSunset from "@/assets/interval-sunset.jpg.asset.json";
 import { ActivityCard } from "@/components/rulis/ActivityCard";
@@ -27,6 +27,23 @@ export const Route = createFileRoute("/_authenticated/_app/inicio")({
   }),
   component: Home,
 });
+
+/** Ícone do Meu Equilíbrio: uma gangorra em equilíbrio. Usa a cor do texto do card. */
+function BalanceIcon({ className }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 200 160" fill="none" className={className} aria-hidden="true">
+      <g stroke="currentColor" strokeWidth="11" strokeLinecap="round" strokeLinejoin="round">
+        <path d="M28 55 H172" />
+        <path d="M28 55 V43 M172 55 V43" />
+        <path d="M17 43 H39 M161 43 H183" />
+        <path d="M100 55 L75 116 H125 Z" />
+        <path d="M100 55 V28" />
+        <path d="M89 28 H111" />
+        <path d="M75 116 H125" />
+      </g>
+    </svg>
+  );
+}
 
 function localDayKey(date: Date): string {
   const pad = (n: number) => String(n).padStart(2, "0");
@@ -250,7 +267,7 @@ function Home() {
           </Link>
           {/* Meu Equilíbrio: como a pessoa vive o tempo além das obrigações. */}
           <Link to="/equilibrio" className="relative flex min-h-[7.5rem] flex-col justify-between gap-1 overflow-hidden rounded-[2rem] bg-lagoon-gradient p-4 text-lagoon-foreground shadow-card transition hover:-translate-y-0.5">
-            <Scale className="size-6" />
+            <BalanceIcon className="h-7 w-[2.2rem]" />
             <div className="min-w-0">
               <p className="whitespace-nowrap font-display text-[1.05rem] font-extrabold leading-tight">Meu Equilíbrio</p>
               <div className="mt-1 flex items-end justify-between gap-2">
