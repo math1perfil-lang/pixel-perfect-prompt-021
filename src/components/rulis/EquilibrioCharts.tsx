@@ -21,19 +21,23 @@ export function Donut({
 }) {
   const total = segments.reduce((sum, s) => sum + s.value, 0);
   const stroke = 30;
-  const radius = (size - stroke) / 2;
+  /** A fatia selecionada engrossa; o raio deixa essa folga para o anel nunca ser cortado nas bordas. */
+  const growth = 8;
+  const radius = (size - stroke - growth) / 2;
   const circumference = 2 * Math.PI * radius;
   let offset = 0;
   return (
     <div className="relative mx-auto" style={{ width: size, height: size }}>
-      <svg viewBox={`0 0 ${size} ${size}`} width={size} height={size} role="img" aria-label="Distribuição do tempo">
+      <svg viewBox={`0 0 ${size} ${size}`} width={size} height={size} className="overflow-visible" role="img" aria-label="Distribuição do tempo">
         <circle cx={size / 2} cy={size / 2} r={radius} fill="none" stroke="currentColor" strokeOpacity={0.08} strokeWidth={stroke} />
         {total > 0 &&
           segments
             .filter((s) => s.value > 0)
             .map((s) => {
               const length = (s.value / total) * circumference;
-              const dash = `${Math.max(length - 2, 0)} ${circumference - Math.max(length - 2, 0)}`;
+              // Uma fatia que ocupa tudo não leva a folga entre fatias (senão o anel ficaria com uma abertura).
+              const gap = segments.filter((x) => x.value > 0).length > 1 ? 2 : 0;
+              const visible = Math.max(length - gap, 0);
               const circle = (
                 <circle
                   key={s.key}
@@ -42,8 +46,8 @@ export function Donut({
                   r={radius}
                   fill="none"
                   stroke={s.color}
-                  strokeWidth={selected === s.key ? stroke + 6 : stroke}
-                  strokeDasharray={dash}
+                  strokeWidth={selected === s.key ? stroke + growth : stroke}
+                  strokeDasharray={`${visible} ${circumference - visible}`}
                   strokeDashoffset={-offset}
                   transform={`rotate(-90 ${size / 2} ${size / 2})`}
                   className={cn("transition-all", onSelect && "cursor-pointer")}
