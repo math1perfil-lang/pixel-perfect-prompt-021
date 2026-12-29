@@ -22,6 +22,12 @@ function durationLabel(minutes: number) {
   return minutes < 60 ? `${minutes} min` : minutes % 60 === 0 ? `${minutes / 60} h` : `${Math.floor(minutes / 60)} h ${minutes % 60} min`;
 }
 
+/**
+ * Campos de data e hora do iPhone têm largura própria e passam por cima do vizinho quando ficam lado a lado.
+ * Por isso cada um ocupa a linha inteira, e o visual nativo é desligado para respeitar a largura do campo.
+ */
+const NATIVE_FIELD = "block w-full min-w-0 max-w-full appearance-none [-webkit-appearance:none] text-left";
+
 /** Registro rápido: poucos campos, e o resto é opcional. Serve também para editar e excluir. */
 export function ExperienceSheet({ open, onOpenChange, draft }: { open: boolean; onOpenChange: (open: boolean) => void; draft: ExperienceDraft | null }) {
   const qc = useQueryClient();
@@ -132,7 +138,7 @@ export function ExperienceSheet({ open, onOpenChange, draft }: { open: boolean; 
 
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent side="bottom" className="max-h-[92dvh] overflow-y-auto rounded-t-[2rem]">
+      <SheetContent side="bottom" className="max-h-[92dvh] overflow-y-auto overflow-x-hidden rounded-t-[2rem]">
         <SheetHeader>
           <SheetTitle className="font-display text-2xl">{draft?.id ? "Editar registro" : "O que você viveu?"}</SheetTitle>
         </SheetHeader>
@@ -160,16 +166,14 @@ export function ExperienceSheet({ open, onOpenChange, draft }: { open: boolean; 
             </div>
           </div>
 
-          {/* Dia e horário lado a lado, cada um com a sua largura (sem um passar por cima do outro). */}
-          <div className="grid grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)] gap-3">
-            <div className="min-w-0 space-y-1.5">
-              <label htmlFor="exp-date" className="text-sm font-semibold">Dia</label>
-              <Input id="exp-date" type="date" value={date} max={toDate(new Date())} onChange={(e) => setDate(e.target.value)} className="w-full min-w-0" />
-            </div>
-            <div className="min-w-0 space-y-1.5">
-              <label htmlFor="exp-start" className="text-sm font-semibold">Começou às</label>
-              <Input id="exp-start" type="time" value={start} onChange={(e) => setStart(e.target.value)} className="w-full min-w-0" />
-            </div>
+          {/* Dia e horário, um embaixo do outro: cada campo ocupa a sua própria linha, sem invadir o vizinho. */}
+          <div className="space-y-1.5">
+            <label htmlFor="exp-date" className="text-sm font-semibold">Dia</label>
+            <Input id="exp-date" type="date" value={date} max={toDate(new Date())} onChange={(e) => setDate(e.target.value)} className={NATIVE_FIELD} />
+          </div>
+          <div className="space-y-1.5">
+            <label htmlFor="exp-start" className="text-sm font-semibold">Começou às</label>
+            <Input id="exp-start" type="time" value={start} onChange={(e) => setStart(e.target.value)} className={NATIVE_FIELD} />
           </div>
 
           <div className="space-y-2">
