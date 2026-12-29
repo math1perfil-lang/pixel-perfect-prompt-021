@@ -1,16 +1,19 @@
 import { useEffect, useState } from "react";
-import { useQueryClient } from "@tanstack/react-query";
-import { Loader2, Trash2 } from "lucide-react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { Loader2, MapPin, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
+import { useOrigin } from "@/hooks/use-origin";
 import { CATEGORY_META, CATEGORY_ORDER, createExperience, deleteExperience, updateExperience, type CategoryKey, type ExperienceInput } from "@/lib/equilibrio";
+import { searchPlacesText } from "@/lib/place-search.functions";
 import { cn } from "@/lib/utils";
 
 export type ExperienceDraft = Partial<ExperienceInput> & { id?: string };
 
 const DURATIONS = [30, 60, 120, 180, 240];
+const MAX_MINUTES = 24 * 60;
 const pad = (n: number) => String(n).padStart(2, "0");
 const toDate = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 const toTime = (d: Date) => `${pad(d.getHours())}:${pad(d.getMinutes())}`;
@@ -22,6 +25,7 @@ function durationLabel(minutes: number) {
 /** Registro rápido: poucos campos, e o resto é opcional. Serve também para editar e excluir. */
 export function ExperienceSheet({ open, onOpenChange, draft }: { open: boolean; onOpenChange: (open: boolean) => void; draft: ExperienceDraft | null }) {
   const qc = useQueryClient();
+  const { origin } = useOrigin();
   const [title, setTitle] = useState("");
   const [category, setCategory] = useState<CategoryKey>("lazer");
   const [date, setDate] = useState(toDate(new Date()));
@@ -30,6 +34,10 @@ export function ExperienceSheet({ open, onOpenChange, draft }: { open: boolean; 
   const [shared, setShared] = useState(false);
   const [participants, setParticipants] = useState("");
   const [place, setPlace] = useState("");
+  // Quando a pessoa escolhe uma sugestão, guardamos o identificador do lugar: é o que permite contar os dados por local.
+  const [placeId, setPlaceId] = useState<string | null>(null);
+  const [placeFocused, setPlaceFocused] = useState(false);
+  const [debouncedPlace, setDebouncedPlace] = useState("");
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
 
@@ -46,10 +54,32 @@ export function ExperienceSheet({ open, onOpenChange, draft }: { open: boolean; 
     setShared(draft?.shared ?? false);
     setParticipants((draft?.participants ?? []).join(", "));
     setPlace(draft?.place_name ?? "");
+    setPlaceId(draft?.place_id ?? null);
+    setPlaceFocused(false);
     setNote(draft?.note ?? "");
   }, [open, draft]);
 
+  // Sugestões de lugares enquanto a pessoa digita (com um pequeno atraso para não buscar a cada tecla).
+  useEffect(() => {
+    const timer = window.setTimeout(() => setDebouncedPlace(place.trim()), 350);
+    return () => window.clearTimeout(timer);
+  }, [place]);
+
+  const suggestions = useQuery({
+    queryKey: ["equilibrio", "place-suggest", debouncedPlace, origin.lat.toFixed(2), origin.lng.toFixed(2)],
+    enabled: open && placeFocused && !placeId && debouncedPlace.length >= 3,
+    staleTime: 5 * 60_000,
+    retry: false,
+    queryFn: () => searchPlacesText({ data: { query: debouncedPlace, lat: origin.lat, lng: origin.lng } }),
+  });
+  const options = (suggestions.data?.places ?? []).slice(0, 5);
+  const showOptions = placeFocused && !placeId && debouncedPlace.length >= 3;
+
   const refresh = () => qc.invalidateQueries({ queryKey: ["equilibrio"] });
+
+  const hours = Math.floor(duration / 60);
+  const minutes = duration % 60;
+  const setDurationParts = (h: number, m: number) => setDuration(Math.min(MAX_MINUTES, Math.max(0, h) * 60 + Math.min(59, Math.max(0, m))));
 
   async function save() {
     const cleanTitle = title.trim();
@@ -57,7 +87,7 @@ export function ExperienceSheet({ open, onOpenChange, draft }: { open: boolean; 
     const startedAt = new Date(`${date}T${start}:00`);
     if (Number.isNaN(startedAt.getTime())) return toast.error("Confira a data e o horário.");
     if (startedAt.getTime() > Date.now()) return toast.error("Só dá para registrar o que já aconteceu.");
-    if (duration < 5 || duration > 24 * 60) return toast.error("A duração precisa ser entre 5 minutos e 24 horas.");
+    if (duration < 5 || duration > MAX_MINUTES) return toast.error("A duração precisa ser entre 5 minutos e 24 horas.");
     const input: ExperienceInput = {
       title: cleanTitle.slice(0, 120),
       category,
@@ -66,7 +96,7 @@ export function ExperienceSheet({ open, onOpenChange, draft }: { open: boolean; 
       shared: shared || participants.trim().length > 0,
       participants: participants.split(",").map((p) => p.trim()).filter(Boolean).slice(0, 10),
       place_name: place.trim() ? place.trim().slice(0, 160) : null,
-      place_id: draft?.place_id ?? null,
+      place_id: place.trim() ? placeId : null,
       note: note.trim() ? note.trim().slice(0, 500) : null,
       source_event_id: draft?.source_event_id ?? null,
       status: "done",
@@ -130,27 +160,38 @@ export function ExperienceSheet({ open, onOpenChange, draft }: { open: boolean; 
             </div>
           </div>
 
-          <div className="grid grid-cols-2 gap-3">
-            <div className="space-y-1.5">
+          {/* Dia e horário lado a lado, cada um com a sua largura (sem um passar por cima do outro). */}
+          <div className="grid grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)] gap-3">
+            <div className="min-w-0 space-y-1.5">
               <label htmlFor="exp-date" className="text-sm font-semibold">Dia</label>
-              <Input id="exp-date" type="date" value={date} max={toDate(new Date())} onChange={(e) => setDate(e.target.value)} />
+              <Input id="exp-date" type="date" value={date} max={toDate(new Date())} onChange={(e) => setDate(e.target.value)} className="w-full min-w-0" />
             </div>
-            <div className="space-y-1.5">
+            <div className="min-w-0 space-y-1.5">
               <label htmlFor="exp-start" className="text-sm font-semibold">Começou às</label>
-              <Input id="exp-start" type="time" value={start} onChange={(e) => setStart(e.target.value)} />
+              <Input id="exp-start" type="time" value={start} onChange={(e) => setStart(e.target.value)} className="w-full min-w-0" />
             </div>
           </div>
 
-          <div className="space-y-1.5">
+          <div className="space-y-2">
             <p className="text-sm font-semibold">Duração aproximada</p>
             <div className="flex flex-wrap gap-2">
-              {DURATIONS.map((minutes) => (
-                <button key={minutes} type="button" aria-pressed={duration === minutes} onClick={() => setDuration(minutes)} className={cn("rounded-full border px-3 py-1.5 text-sm font-medium", duration === minutes ? "border-transparent bg-ink text-ink-foreground" : "bg-card")}>
-                  {durationLabel(minutes)}
+              {DURATIONS.map((value) => (
+                <button key={value} type="button" aria-pressed={duration === value} onClick={() => setDuration(value)} className={cn("rounded-full border px-3 py-1.5 text-sm font-medium", duration === value ? "border-transparent bg-ink text-ink-foreground" : "bg-card")}>
+                  {durationLabel(value)}
                 </button>
               ))}
-              <Input type="number" min={5} max={1440} step={5} value={duration} onChange={(e) => setDuration(Number(e.target.value) || 0)} className="h-9 w-24" aria-label="Duração em minutos" />
-              <span className="self-center text-xs text-muted-foreground">min</span>
+            </div>
+            {/* Para mais de 4 horas: a pessoa informa as horas e os minutos exatos. */}
+            <div className="flex items-end gap-3">
+              <div className="space-y-1">
+                <label htmlFor="exp-hours" className="text-xs text-muted-foreground">Horas</label>
+                <Input id="exp-hours" type="number" inputMode="numeric" min={0} max={24} value={hours} onChange={(e) => setDurationParts(Number(e.target.value) || 0, minutes)} className="w-20" />
+              </div>
+              <div className="space-y-1">
+                <label htmlFor="exp-minutes" className="text-xs text-muted-foreground">Minutos</label>
+                <Input id="exp-minutes" type="number" inputMode="numeric" min={0} max={59} value={minutes} onChange={(e) => setDurationParts(hours, Number(e.target.value) || 0)} className="w-20" />
+              </div>
+              <p className="pb-2 text-sm text-muted-foreground">= {durationLabel(duration)}</p>
             </div>
           </div>
 
@@ -169,9 +210,51 @@ export function ExperienceSheet({ open, onOpenChange, draft }: { open: boolean; 
             {shared && <Input value={participants} onChange={(e) => setParticipants(e.target.value)} placeholder="Com quem? (nomes separados por vírgula, opcional)" />}
           </div>
 
-          <div className="space-y-1.5">
+          {/* Onde: ao digitar, aparecem lugares reais do Google; escolher um guarda o lugar de forma padronizada. */}
+          <div className="relative space-y-1.5">
             <label htmlFor="exp-place" className="text-sm font-semibold">Onde <span className="font-normal text-muted-foreground">(opcional)</span></label>
-            <Input id="exp-place" value={place} onChange={(e) => setPlace(e.target.value)} maxLength={160} placeholder="Ex.: Lagoinha do Leste" />
+            <Input
+              id="exp-place"
+              value={place}
+              onChange={(e) => {
+                setPlace(e.target.value);
+                setPlaceId(null);
+              }}
+              onFocus={() => setPlaceFocused(true)}
+              onBlur={() => window.setTimeout(() => setPlaceFocused(false), 150)}
+              maxLength={160}
+              autoComplete="off"
+              placeholder="Ex.: Praia do Campeche"
+            />
+            {placeId && <p className="flex items-center gap-1 text-xs text-primary"><MapPin className="size-3" /> Lugar confirmado</p>}
+            {showOptions && (
+              <ul className="overflow-hidden rounded-2xl border bg-card shadow-float" role="listbox" aria-label="Sugestões de lugares">
+                {suggestions.isFetching && options.length === 0 && <li className="px-4 py-3 text-sm text-muted-foreground">Procurando lugares…</li>}
+                {!suggestions.isFetching && options.length === 0 && <li className="px-4 py-3 text-sm text-muted-foreground">Nenhuma sugestão. Você pode usar o que digitou.</li>}
+                {options.map((option) => (
+                  <li key={option.id}>
+                    <button
+                      type="button"
+                      role="option"
+                      aria-selected={false}
+                      onPointerDown={(e) => e.preventDefault()}
+                      onClick={() => {
+                        setPlace(option.name);
+                        setPlaceId(option.id);
+                        setPlaceFocused(false);
+                      }}
+                      className="flex w-full items-start gap-2.5 border-b px-4 py-2.5 text-left last:border-b-0 hover:bg-secondary/60"
+                    >
+                      <MapPin className="mt-0.5 size-4 shrink-0 text-primary" />
+                      <span className="min-w-0">
+                        <span className="block truncate text-sm font-semibold">{option.name}</span>
+                        {option.address && <span className="block truncate text-xs text-muted-foreground">{option.address}</span>}
+                      </span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
           </div>
 
           <div className="space-y-1.5">
